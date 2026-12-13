@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { OFFICIAL_BOOKS, OfficialBook } from "@/lib/officialBooks";
 import { playSound } from "@/lib/sounds";
+import { BookOpen, Globe2, LibraryBig, LockKeyhole, PenLine, Plus, Trash2, X } from "lucide-react";
 
 interface BooksTabProps {
   userCode: string;
@@ -268,33 +269,15 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-3xl font-bold bg-gradient-to-l from-amber-700 to-amber-500 bg-clip-text text-transparent">
-          📚 ספרים
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">קרא, כתוב ופרסם ספרים משלך</p>
-      </div>
+      <section className="surface-panel p-5 sm:p-7">
+        <div className="section-heading"><span className="section-icon"><LibraryBig className="h-6 w-6" strokeWidth={1.6} /></span><div><p className="section-eyebrow">הספרייה של בית הספר</p><h2 className="section-title">ספרים</h2><p className="section-description">קרא, כתוב ופרסם ספרים משלך בספרייה המשותפת.</p></div></div>
+      </section>
 
       <Tabs defaultValue="write" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 bg-amber-500/10">
-          <TabsTrigger
-            value="write"
-            className="data-[state=active]:bg-amber-600 data-[state=active]:text-white text-xs sm:text-sm"
-          >
-            ✍️ כתיבת ספר
-          </TabsTrigger>
-          <TabsTrigger
-            value="public"
-            className="data-[state=active]:bg-amber-600 data-[state=active]:text-white text-xs sm:text-sm"
-          >
-            📚 ספרים ציבוריים
-          </TabsTrigger>
-          <TabsTrigger
-            value="mine"
-            className="data-[state=active]:bg-amber-600 data-[state=active]:text-white text-xs sm:text-sm"
-          >
-            🔒 הספרים שלי
-          </TabsTrigger>
+        <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-2xl p-1.5">
+          <TabsTrigger value="write" className="min-h-11 gap-1.5 text-xs sm:text-sm"><PenLine className="h-4 w-4" />כתיבת ספר</TabsTrigger>
+          <TabsTrigger value="public" className="min-h-11 gap-1.5 text-xs sm:text-sm"><BookOpen className="h-4 w-4" />ספרים ציבוריים</TabsTrigger>
+          <TabsTrigger value="mine" className="min-h-11 gap-1.5 text-xs sm:text-sm"><LockKeyhole className="h-4 w-4" />הספרים שלי</TabsTrigger>
         </TabsList>
 
         {/* WRITE — Canva-style multi-book editor */}
@@ -310,8 +293,8 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
                     key={d.id}
                     className={`group flex items-center gap-1 px-3 py-2 rounded-t-lg border-2 border-b-0 cursor-pointer whitespace-nowrap transition-all ${
                       isActive
-                        ? "bg-amber-600 text-white border-amber-700 scale-[1.02]"
-                        : "bg-card border-amber-500/30 hover:border-amber-500/60 text-foreground"
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-card border-border/70 hover:border-primary/40 text-foreground"
                     }`}
                     onClick={() => {
                       if (!isActive) {
@@ -328,21 +311,21 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
                         closeDraft(d.id);
                       }}
                       className={`ml-1 text-xs rounded-full w-5 h-5 flex items-center justify-center transition-colors ${
-                        isActive ? "hover:bg-white/20" : "hover:bg-amber-500/20"
+                        isActive ? "hover:bg-primary-foreground/15" : "hover:bg-primary/10"
                       }`}
                       title="סגור"
                     >
-                      ✕
+                      <X className="h-3 w-3" />
                     </button>
                   </div>
                 );
               })}
               <button
                 onClick={addDraft}
-                className="px-3 py-2 rounded-lg border-2 border-dashed border-amber-500/50 text-amber-700 hover:bg-amber-500/10 hover:border-amber-500 text-sm whitespace-nowrap transition-all"
+                className="flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-dashed border-primary/40 px-3 py-2 text-sm text-primary transition-all hover:border-primary hover:bg-primary/10"
                 title="ספר חדש"
               >
-                ➕ ספר חדש
+                <Plus className="h-4 w-4" />ספר חדש
               </button>
             </div>
 
@@ -379,11 +362,11 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
                       }}
                       className={`px-4 py-2 rounded-lg border-2 text-sm transition-all ${
                         activeDraft.visibility === "public"
-                          ? "bg-amber-600 text-white border-amber-700 scale-105"
-                          : "bg-card border-amber-500/30 hover:border-amber-500/60"
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-card border-border/70 hover:border-primary/40"
                       }`}
                     >
-                      🌍 ציבורי
+                      <Globe2 className="ml-1 inline h-4 w-4" />ציבורי
                     </button>
                     <button
                       onClick={() => {
@@ -392,17 +375,17 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
                       }}
                       className={`px-4 py-2 rounded-lg border-2 text-sm transition-all ${
                         activeDraft.visibility === "private"
-                          ? "bg-amber-600 text-white border-amber-700 scale-105"
-                          : "bg-card border-amber-500/30 hover:border-amber-500/60"
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-card border-border/70 hover:border-primary/40"
                       }`}
                     >
-                      🔒 פרטי
+                      <LockKeyhole className="ml-1 inline h-4 w-4" />פרטי
                     </button>
                   </div>
                   <div className="text-xs text-muted-foreground flex items-center gap-2">
                     <span>{activeDraft.content.length} / 50000 תווים</span>
                     {activeDraft.savedAt && (
-                      <span className="text-emerald-600">✓ נשמר אוטומטית</span>
+                      <span className="text-primary">נשמר אוטומטית</span>
                     )}
                   </div>
                 </div>
@@ -410,7 +393,7 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
                 <Button
                   onClick={handlePublish}
                   disabled={submitting}
-                  className="w-full bg-gradient-to-l from-amber-600 to-amber-500 hover:from-amber-700 hover:to-amber-600 text-white text-lg py-6 shadow-md hover:scale-[1.01] transition-transform"
+                  className="h-14 w-full text-lg shadow-glow"
                 >
                   {submitting ? "מפרסם..." : "פרסם"}
                 </Button>
@@ -489,9 +472,9 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
                         e.stopPropagation();
                         setDeleteId(b.id);
                       }}
-                      className="absolute top-2 left-2 text-xs bg-red-500/90 text-white px-2.5 py-1 rounded-md hover:bg-red-600 transition-all hover:scale-105 shadow-md"
+                      className="absolute left-2 top-2 flex items-center gap-1 rounded-lg bg-destructive/90 px-2.5 py-1.5 text-xs text-destructive-foreground shadow-md transition-all hover:bg-destructive"
                     >
-                      🗑️ מחק ספר
+                      <Trash2 className="h-3.5 w-3.5" />מחק ספר
                     </button>
                   </div>
                 );
@@ -514,7 +497,7 @@ export const BooksTab = ({ userCode, userName }: BooksTabProps) => {
             <AlertDialogCancel>ביטול</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               כן, מחק
             </AlertDialogAction>
@@ -540,7 +523,7 @@ const BookCard = ({
   return (
     <button
       onClick={onOpen}
-      className="book-card-hover text-right rounded-xl overflow-hidden border-2 border-amber-700/40 book-cover relative h-48 p-4 flex flex-col justify-between text-amber-50"
+      className="book-card-hover book-cover relative flex h-52 flex-col justify-between overflow-hidden rounded-2xl border border-border/70 p-5 text-right text-foreground shadow-soft"
       style={{ animation: "fadeSlideIn 0.4s ease-out", animationDelay: `${delay}ms` }}
     >
       <div className="absolute inset-y-0 right-0 w-3 book-spine-shadow pointer-events-none" />
@@ -551,16 +534,14 @@ const BookCard = ({
       <div className="text-xs opacity-90 line-clamp-3 leading-snug">{preview}...</div>
       <div className="flex justify-between items-center">
         {book.isOfficial ? (
-          <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100 text-[10px]">
-            {book.contentStatus === "public_domain" ? "📖 נחלת הכלל" : "📄 תצוגה מקדימה"}
+          <Badge variant="secondary" className="text-[10px]">
+            {book.contentStatus === "public_domain" ? "נחלת הכלל" : "תצוגה מקדימה"}
           </Badge>
         ) : (
-          <Badge className="bg-emerald-100 text-emerald-900 hover:bg-emerald-100 text-[10px]">
-            ✍️ משתמש
-          </Badge>
+          <Badge variant="secondary" className="text-[10px]">משתמש</Badge>
         )}
         {badge && (
-          <Badge className="bg-blue-100 text-blue-900 hover:bg-blue-100 text-[10px]">{badge}</Badge>
+          <Badge variant="outline" className="bg-background/25 text-[10px]">{badge}</Badge>
         )}
       </div>
     </button>
@@ -728,17 +709,17 @@ const BookReader = ({ book, onClose }: { book: ReadingBook; onClose: () => void 
           {book.isOfficial && (
             <div className="mt-2 flex flex-wrap justify-center gap-2 text-xs">
               {book.contentStatus === "public_domain" && !fullContent && !loadError && (
-                <Badge className="bg-amber-100 text-amber-900 hover:bg-amber-100">
+                <Badge variant="secondary">
                   {isLoadingFull ? "טוען ספר מלא..." : "ספר בנחלת הכלל"}
                 </Badge>
               )}
               {fullContent && (
-                <Badge className="bg-emerald-100 text-emerald-900 hover:bg-emerald-100">
+                <Badge variant="secondary">
                   הספר המלא נטען מ־{book.sourceLabel || "מקור ציבורי"}
                 </Badge>
               )}
               {isPreviewOnly && (
-                <Badge className="bg-blue-100 text-blue-900 hover:bg-blue-100">
+                <Badge variant="outline">
                   תצוגה מקדימה + תקציר
                 </Badge>
               )}
@@ -753,7 +734,7 @@ const BookReader = ({ book, onClose }: { book: ReadingBook; onClose: () => void 
               href={book.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block mt-2 text-sm text-amber-700 hover:underline"
+              className="mt-2 inline-block text-sm text-primary hover:underline"
             >
               המשך קריאה במקור חיצוני
             </a>
@@ -800,7 +781,7 @@ const BookReader = ({ book, onClose }: { book: ReadingBook; onClose: () => void 
           <Button
             onClick={goNext}
             disabled={pageIndex === pages.length - 1}
-            className="bg-amber-600 hover:bg-amber-700 text-white hover:scale-[1.02] transition-transform flex-1 sm:flex-none"
+            className="flex-1 transition-transform hover:-translate-y-0.5 sm:flex-none"
           >
             הבא →
           </Button>

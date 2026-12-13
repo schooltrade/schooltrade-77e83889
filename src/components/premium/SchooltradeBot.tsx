@@ -6,6 +6,7 @@ import { playPremiumSound } from "@/lib/premiumSounds";
 import { playSound } from "@/lib/sounds";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { Bot, Download, Image as ImageIcon, Search, Send, Sparkles, Trash2 } from "lucide-react";
 
 interface Msg {
   role: "user" | "assistant";
@@ -396,22 +397,23 @@ export const SchooltradeBot = () => {
   };
 
   return (
-    <div className="space-y-4 max-w-2xl mx-auto" dir="rtl">
-      <div className="text-center mb-4">
-        <h3 className="text-2xl font-bold premium-text-glow text-[#00C853]">🤖 schooltrade bot (beta)</h3>
-        <p className="text-sm text-muted-foreground">חיפוש באינטרנט · ניתוח תמונות · יצירת תמונות</p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-5" dir="rtl">
+      <section className="surface-panel p-5 sm:p-6">
+        <div className="section-heading"><span className="section-icon"><Bot className="h-6 w-6" strokeWidth={1.6} /></span><div><p className="section-eyebrow">העוזר הלימודי שלך · בטא</p><h2 className="section-title premium-text-glow">בוט סקולטרייד</h2><p className="section-description">חיפוש באינטרנט, ניתוח תמונות ויצירת תמונות בשיחה אחת.</p></div></div>
+      </section>
 
-      <Card className="border-[#00C853]/30 bg-card/80 backdrop-blur-sm overflow-hidden">
-        <div ref={scrollRef} className={`h-[420px] overflow-y-auto p-4 space-y-3 transition-opacity duration-300 ${clearing ? "opacity-0" : "opacity-100"}`}>
+      <Card className="overflow-hidden border-border/70 bg-card/80 shadow-2xl backdrop-blur-xl">
+        <div ref={scrollRef} className={`h-[min(560px,62dvh)] space-y-3 overflow-y-auto p-4 transition-opacity duration-300 sm:p-5 ${clearing ? "opacity-0" : "opacity-100"}`}>
           {messages.length === 0 && (
-            <div className="text-center text-muted-foreground py-12 space-y-2">
-              <div className="text-4xl">🤖</div>
-              <p className="font-bold">שלום! אני schooltrade bot (beta)</p>
-              <p className="text-sm">🔍 אני יכול לחפש מידע באינטרנט בזמן אמת</p>
-              <p className="text-sm">🖼️ לנתח תמונות שתשלח לי</p>
-              <p className="text-sm">🎨 ולייצר תמונות לפי בקשתך</p>
-              <p className="text-xs mt-3 opacity-70">לדוגמה: "צייר לי תמונה של חתול בחלל"</p>
+            <div className="flex h-full flex-col items-center justify-center py-10 text-center text-muted-foreground">
+              <span className="section-icon mb-4 h-16 w-16 rounded-2xl"><Bot className="h-8 w-8" strokeWidth={1.4} /></span>
+              <p className="text-lg font-semibold text-foreground">שלום! אני בוט סקולטרייד</p>
+              <div className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
+                <span className="flex items-center gap-2 rounded-xl border border-border/60 bg-background/35 px-3 py-2"><Search className="h-4 w-4 text-primary" />חיפוש באינטרנט</span>
+                <span className="flex items-center gap-2 rounded-xl border border-border/60 bg-background/35 px-3 py-2"><ImageIcon className="h-4 w-4 text-primary" />ניתוח תמונות</span>
+                <span className="flex items-center gap-2 rounded-xl border border-border/60 bg-background/35 px-3 py-2"><Sparkles className="h-4 w-4 text-primary" />יצירת תמונות</span>
+              </div>
+              <p className="mt-5 text-xs opacity-75">לדוגמה: "צייר לי תמונה של חתול בחלל"</p>
             </div>
           )}
 
@@ -419,9 +421,9 @@ export const SchooltradeBot = () => {
             <div key={i} className={`flex ${msg.role === "user" ? "justify-start" : "justify-end"}`}
               style={{ animation: "fadeSlideIn 0.3s ease-out" }}>
               <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                msg.role === "user" ? "bg-primary/10 border border-primary/20" : "bg-[#00C853]/10 border border-[#00C853]/20"
+                msg.role === "user" ? "bg-primary/10 border border-primary/20" : "bg-primary/10 border border-primary/20"
               }`}>
-                {msg.role === "assistant" && <span className="text-xs text-[#00C853] font-bold block mb-1">🤖 הבוט</span>}
+                {msg.role === "assistant" && <span className="text-xs text-primary font-bold block mb-1">🤖 הבוט</span>}
 
                 {msg.imageUrl && (
                   <div className="mb-2">
@@ -435,38 +437,38 @@ export const SchooltradeBot = () => {
                       <a
                         href={msg.imageUrl}
                         download="schooltrade-bot-image.png"
-                        className="inline-block mt-1 text-xs text-[#00C853] hover:underline"
+                        className="inline-block mt-1 text-xs text-primary hover:underline"
                       >
-                        ⬇️ הורד תמונה
+                        <Download className="ml-1 inline h-3 w-3" />הורדת תמונה
                       </a>
                     )}
                   </div>
                 )}
 
                 {msg.content && (
-                  <div className="prose prose-sm dark:prose-invert max-w-none break-words [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_a]:text-[#00C853]">
+                  <div className="prose prose-sm dark:prose-invert max-w-none break-words [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_a]:text-primary">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
                   </div>
                 )}
 
                 {msg.searchQueries && msg.searchQueries.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-[#00C853]/20">
-                    <div className="text-[10px] font-bold text-[#00C853] mb-1">🔍 חיפושים שבוצעו:</div>
+                  <div className="mt-2 pt-2 border-t border-primary/20">
+                    <div className="text-[10px] font-bold text-primary mb-1">🔍 חיפושים שבוצעו:</div>
                     <div className="flex flex-wrap gap-1">
                       {msg.searchQueries.map((q, qi) => (
-                        <span key={qi} className="text-[10px] bg-[#00C853]/15 px-2 py-0.5 rounded-full">{q}</span>
+                        <span key={qi} className="text-[10px] bg-primary/15 px-2 py-0.5 rounded-full">{q}</span>
                       ))}
                     </div>
                   </div>
                 )}
 
                 {msg.sources && msg.sources.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-[#00C853]/20">
-                    <div className="text-[10px] font-bold text-[#00C853] mb-1">📚 מקורות:</div>
+                  <div className="mt-2 pt-2 border-t border-primary/20">
+                    <div className="text-[10px] font-bold text-primary mb-1">📚 מקורות:</div>
                     <ul className="space-y-0.5">
                       {msg.sources.slice(0, 5).map((s, si) => (
                         <li key={si} className="text-[10px]">
-                          <a href={s.uri} target="_blank" rel="noopener noreferrer" className="text-[#00C853] hover:underline truncate block">
+                          <a href={s.uri} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate block">
                             {si + 1}. {s.title}
                           </a>
                         </li>
@@ -484,14 +486,14 @@ export const SchooltradeBot = () => {
 
           {isLoading && (
             <div className="flex justify-end">
-              <div className="bg-[#00C853]/10 border border-[#00C853]/20 rounded-2xl px-4 py-3 space-y-2">
+              <div className="bg-primary/10 border border-primary/20 rounded-2xl px-4 py-3 space-y-2">
                 {statusText && (
-                  <div className="text-xs text-[#00C853] font-medium animate-pulse">{statusText}</div>
+                  <div className="text-xs text-primary font-medium animate-pulse">{statusText}</div>
                 )}
                 <div className="flex gap-1">
-                  <span className="w-2 h-2 rounded-full bg-[#00C853] animate-bounce" style={{ animationDelay: "0ms" }} />
-                  <span className="w-2 h-2 rounded-full bg-[#00C853] animate-bounce" style={{ animationDelay: "150ms" }} />
-                  <span className="w-2 h-2 rounded-full bg-[#00C853] animate-bounce" style={{ animationDelay: "300ms" }} />
+                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "0ms" }} />
+                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "150ms" }} />
+                  <span className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: "300ms" }} />
                 </div>
               </div>
             </div>
@@ -499,14 +501,14 @@ export const SchooltradeBot = () => {
         </div>
 
         {pendingImage && (
-          <div className="border-t border-[#00C853]/20 p-2 flex items-center gap-2 bg-[#00C853]/5">
-            <img src={pendingImage} alt="מצורפת" className="h-14 w-14 rounded-lg object-cover border border-[#00C853]/30" />
+          <div className="border-t border-primary/20 p-2 flex items-center gap-2 bg-primary/5">
+            <img src={pendingImage} alt="מצורפת" className="h-14 w-14 rounded-lg object-cover border border-primary/30" />
             <span className="text-xs text-muted-foreground flex-1">תמונה מצורפת — תישלח עם ההודעה הבאה</span>
             <Button size="sm" variant="ghost" onClick={() => setPendingImage(null)} className="text-xs">✕</Button>
           </div>
         )}
 
-        <div className="border-t border-[#00C853]/20 p-3 flex gap-2 items-center">
+        <div className="border-t border-primary/20 p-3 flex gap-2 items-center">
           <input
             ref={fileRef}
             type="file"
@@ -520,30 +522,28 @@ export const SchooltradeBot = () => {
             size="icon"
             onClick={() => { playSound("click"); fileRef.current?.click(); }}
             disabled={isLoading}
-            className="text-[#00C853] hover:bg-[#00C853]/10 shrink-0"
+            className="text-primary hover:bg-primary/10 shrink-0"
             title="העלה תמונה"
           >
-            🖼️
+            <ImageIcon className="h-5 w-5" />
           </Button>
           <Input
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={pendingImage ? "שאל על התמונה..." : "כתוב הודעה או 'צייר לי...'"}
-            className="flex-1 border-[#00C853]/30 focus:border-[#00C853]"
+            className="flex-1 border-primary/30 focus:border-primary"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             disabled={isLoading}
           />
-          <Button onClick={send} disabled={isLoading || (!input.trim() && !pendingImage)} className="bg-[#00C853] hover:bg-[#00C853]/90 text-white px-6">
-            שלח
-          </Button>
+          <Button onClick={send} disabled={isLoading || (!input.trim() && !pendingImage)} className="px-5"><Send className="h-4 w-4" />שלח</Button>
         </div>
       </Card>
 
       {messages.length > 0 && (
         <div className="text-center">
           <Button variant="ghost" size="sm" onClick={clearChat} className="text-xs text-muted-foreground hover:text-destructive">
-            🗑️ נקה שיחה
+            <Trash2 className="h-3.5 w-3.5" />נקה שיחה
           </Button>
         </div>
       )}

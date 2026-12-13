@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Sparkles, UserRound } from "lucide-react";
+import { ArrowLeft, Loader2, UserRound } from "lucide-react";
 
 interface RegistrationFormProps {
   onSuccess: (code: string, name: string) => void;
@@ -99,42 +99,30 @@ const RegistrationForm = ({ onSuccess }: RegistrationFormProps) => {
   };
 
   return (
-    <form onSubmit={handleRegister} className="space-y-7" dir="rtl">
-      <div className="space-y-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent shadow-glow">
-          <Sparkles className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-accent">חשבון חדש</p>
-          <h2 className="text-3xl font-semibold text-foreground sm:text-4xl">מתחילים מכאן</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-            הזן את שמך כדי ליצור חשבון Schooltrade
-          </p>
-        </div>
-      </div>
-
+    <form onSubmit={handleRegister} className="space-y-6" dir="rtl">
       <div className="space-y-2.5">
-        <Label htmlFor="name" className="block px-1 text-sm font-medium text-foreground">שם מלא</Label>
+        <Label htmlFor="name" className="block text-sm font-medium text-foreground">שם מלא</Label>
         <div className="group relative">
           <Input
             id="name"
             type="text"
+            autoComplete="name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="הזן שם מלא"
             disabled={loading}
-            className="h-14 rounded-xl border-border/80 bg-background/70 px-5 pl-12 text-right text-base shadow-inner placeholder:text-muted-foreground/60 focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-accent/15 sm:h-16"
+            className="h-16 rounded-2xl border-border/90 bg-background/55 px-5 pl-12 text-right text-base shadow-inner placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-primary/20"
           />
-          <UserRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-accent" strokeWidth={1.6} aria-hidden="true" />
+          <UserRound className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" strokeWidth={1.6} aria-hidden="true" />
         </div>
       </div>
 
-      <Button type="submit" className="h-14 w-full rounded-xl bg-gradient-to-l from-primary to-accent text-base font-semibold shadow-glow sm:h-16" disabled={loading}>
-        <span>{loading ? "רושם..." : "הירשם"}</span>
-        {!loading && <ArrowLeft className="mr-auto h-5 w-5" aria-hidden="true" />}
+      <Button type="submit" className="h-14 w-full rounded-2xl text-base font-semibold shadow-glow sm:h-16" disabled={loading}>
+        {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+        <span>{loading ? "רושם…" : "הירשם"}</span>
       </Button>
 
-      <div className="flex items-start gap-2 rounded-lg border border-border/60 bg-muted/30 px-4 py-3 text-xs leading-5 text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-background/40 px-4 py-3 text-xs leading-5 text-muted-foreground">
         <ShieldCodeIcon />
         <p>לאחר הרישום יופיע קוד אישי בן 9 ספרות. שמור אותו לכניסה הבאה.</p>
       </div>

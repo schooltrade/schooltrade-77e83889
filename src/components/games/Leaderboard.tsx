@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { Trophy } from "lucide-react";
 
 interface LeaderboardProps {
   gameKey: string;
@@ -50,8 +51,8 @@ export const Leaderboard = ({ gameKey, currentUserCode, limit = 20 }: Leaderboar
   const ranked = Array.from(bestByUser.values()).sort((a, b) => b.score - a.score).slice(0, limit);
 
   return (
-    <Card className="p-4" dir="rtl">
-      <h3 className="text-lg font-bold mb-3 text-center">🏆 טבלת מובילים</h3>
+    <Card className="p-5" dir="rtl">
+      <h3 className="mb-4 flex items-center justify-center gap-2 text-lg font-bold"><Trophy className="h-5 w-5 text-primary" />טבלת מובילים</h3>
       {loading ? (
         <div className="text-center text-muted-foreground py-4">טוען...</div>
       ) : ranked.length === 0 ? (
@@ -60,7 +61,7 @@ export const Leaderboard = ({ gameKey, currentUserCode, limit = 20 }: Leaderboar
         <ol className="space-y-1">
           {ranked.map((s, i) => {
             const isMe = s.user_code === currentUserCode;
-            const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
+            const medal = `${i + 1}.`;
             return (
               <li key={s.id}
                 className={`flex items-center justify-between rounded-lg px-3 py-2 transition-colors ${

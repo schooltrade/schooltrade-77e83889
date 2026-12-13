@@ -4,7 +4,7 @@ import "./index.css";
 import "./lib/securityHeaders"; // Apply security headers
 import { initUiAnimations } from "./lib/uiAnimations";
 
-// Force Discord-style dark theme globally (visual only)
+// SchoolTrade uses a single midnight theme across every screen.
 document.documentElement.classList.add("dark");
 document.documentElement.style.colorScheme = "dark";
 

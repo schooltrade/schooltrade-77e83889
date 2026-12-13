@@ -27,7 +27,8 @@ const STEPS: Step[] = [
 
 const findTarget = (id?: string) => {
   if (!id) return null;
-  const root = document.querySelector<HTMLElement>(`[data-tour="${id}"]`);
+  const roots = [...document.querySelectorAll<HTMLElement>(`[data-tour="${id}"]`)];
+  const root = roots.find(element => element.getClientRects().length > 0) ?? roots[0];
   if (!root) return null;
   // Full-screen wrappers (e.g. the school-code screen) — spotlight the form inside instead.
   const r0 = root.getBoundingClientRect();

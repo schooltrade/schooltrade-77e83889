@@ -1,5 +1,11 @@
 # Schooltrade major update
 
+## December 13 complete premium visual redesign
+- [x] Map every existing view and shared control; preserve all routes, authentication, data, permissions, chat and game mechanics.
+- [x] Rebuild school-code, login and registration around the supplied midnight-blue reference with original cinematic artwork and responsive RTL layouts.
+- [x] Apply one reusable visual system to navigation, marketplace, posts, books, news, shop, Keif, chats, bot, games, premium, admin, dialogs and notifications.
+- [x] Verify desktop/mobile layouts, authentication and permitted navigation destinations; 53 regression tests and browser checks passed. Physical devices and real administrator data/actions were not exercised; details are in .lovable/premium-redesign-report.md.
+
 ## December 13 Crypto loading scope
 - [x] Reproduce and identify the exact infinite-loading cause across authentication, cloud loading and initialization effects.
 - [x] Make required loading bounded and recoverable without resetting or overwriting existing exact-precision progress; keep optional services non-blocking.

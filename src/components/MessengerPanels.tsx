@@ -357,7 +357,7 @@ export function MessengerPanels(props: Props) {
 
   const conversationView = () => <div key={props.selected?.id || 'empty'} dir="rtl" className={`conversation-view min-h-0 min-w-0 flex-col md:relative md:flex ${props.selected ? 'fixed inset-0 z-50 flex h-[100dvh] md:z-auto md:h-auto' : 'hidden'}`}>
     {props.selected ? <>
-      <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-border bg-card px-3">
+      <header className="flex min-h-[72px] shrink-0 items-center gap-3 border-b border-border/70 bg-card/85 px-3 backdrop-blur-xl">
         <Button size="icon" variant="ghost" className="md:hidden" aria-label="חזרה לשיחות" onClick={() => select(null)}><ArrowRight /></Button>
         <button type="button" onClick={isGroup ? props.onInfo : undefined} className="flex min-w-0 flex-1 items-center gap-3 text-right" aria-label={isGroup ? 'פרטי הקבוצה' : undefined} disabled={!isGroup}>
           <Avatar value={props.selected.avatar} group={isGroup} size="h-10 w-10" />
@@ -435,7 +435,7 @@ export function MessengerPanels(props: Props) {
         </div>
       </div>}
       {photoError && <p role="alert" className="shrink-0 bg-destructive/15 px-4 py-2 text-center text-sm text-destructive">{photoError}</p>}
-      <form className="relative flex shrink-0 items-end gap-2 bg-card p-2 pb-[max(8px,env(safe-area-inset-bottom))] md:p-3" onSubmit={e => { e.preventDefault(); if (voicePreview) sendVoice(); else if (!stickersOpen && !attachOpen && !recording) props.onSend(); }}>
+      <form className="relative flex shrink-0 items-end gap-2 border-t border-border/60 bg-card/90 p-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-xl md:p-3" onSubmit={e => { e.preventDefault(); if (voicePreview) sendVoice(); else if (!stickersOpen && !attachOpen && !recording) props.onSend(); }}>
         {recording ? <div role="status" className="recording-panel flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-3xl bg-background px-3">
           <span className="recording-bars flex h-5 items-center gap-0.5" aria-hidden><i /><i /><i /><i /></span>
           <span className="font-mono text-sm tabular-nums">{durationLabel(recording.elapsed)}</span>
@@ -471,8 +471,8 @@ export function MessengerPanels(props: Props) {
   </div>;
 
   return (
-    <section aria-label="צ׳אטים" className="grid h-[min(780px,calc(100dvh-180px))] min-h-[480px] w-full min-w-0 overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[370px_minmax(0,1fr)]" dir="ltr">
-      <aside dir="rtl" className={`min-h-0 min-w-0 flex-col border-border bg-card md:flex md:border-r ${props.selected ? 'hidden' : 'flex'}`}>
+    <section aria-label="צ׳אטים" className="grid h-[min(800px,calc(100dvh-150px))] min-h-[520px] w-full min-w-0 overflow-hidden rounded-3xl border border-border/70 bg-card/75 shadow-2xl backdrop-blur-xl md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[370px_minmax(0,1fr)]" dir="ltr">
+      <aside dir="rtl" className={`min-h-0 min-w-0 flex-col border-border/70 bg-card/70 md:flex md:border-r ${props.selected ? 'hidden' : 'flex'}`}>
         <header className="flex h-16 shrink-0 items-center justify-between gap-2 px-4">
           <div className="flex min-w-0 items-center gap-2"><h2 className="text-xl font-bold motion-reduce:animate-none">צ׳אטים</h2>{totalUnread > 0 && <span className="bg-chat-accent rounded-full px-2 py-0.5 text-xs font-bold">{totalUnread}</span>}</div>
           <div className="flex shrink-0 gap-1">

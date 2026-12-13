@@ -270,8 +270,8 @@ export const CryptoEmpire = () => {
 
   return (
     <div className="space-y-4 max-w-2xl mx-auto" dir="rtl">
-      <div className="text-center">
-        <h3 className="text-2xl font-bold text-yellow-400">💎 אימפריית הקריפטו: שוק סודי</h3>
+      <div className="surface-panel p-5 text-center">
+        <h3 className="text-2xl font-bold text-primary">אימפריית הקריפטו: שוק סודי</h3>
         <p className="text-sm text-muted-foreground">רמה {game.level} | השפעה: {game.influence} | הישגים: {game.achievements.filter(a => a.unlocked).length}/{game.achievements.length}</p>
       </div>
 

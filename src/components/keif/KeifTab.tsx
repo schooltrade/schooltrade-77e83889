@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KeifConverter } from "./KeifConverter";
 import { KeifLeaderboard } from "./KeifLeaderboard";
 import { playSound } from "@/lib/sounds";
+import { Coins, Trophy } from "lucide-react";
 
 interface KeifTabProps {
   userCode: string;
@@ -19,7 +20,7 @@ export const KeifTab = ({ userCode, userName }: KeifTabProps) => {
   return (
     <div dir="rtl" className="space-y-6">
       {/* Sub-tab navigation */}
-      <div className="flex gap-2 p-1 bg-muted rounded-xl">
+      <div className="mx-auto flex max-w-2xl gap-1.5 rounded-2xl border border-border/60 bg-muted/70 p-1.5">
         <button
           onClick={() => switchTab("convert")}
           className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-all duration-300 ${
@@ -28,7 +29,7 @@ export const KeifTab = ({ userCode, userName }: KeifTabProps) => {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          🪙 החלף לקיפים
+          <Coins className="ml-1 inline h-4 w-4" />החלף לקיפים
         </button>
         <button
           onClick={() => switchTab("leaderboard")}
@@ -38,7 +39,7 @@ export const KeifTab = ({ userCode, userName }: KeifTabProps) => {
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          🏆 טבלת מובילים
+          <Trophy className="ml-1 inline h-4 w-4" />טבלת מובילים
         </button>
       </div>
 

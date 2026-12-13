@@ -1233,7 +1233,7 @@ const profitPercent = profit.dividedBy(20).times(100);
   };
 
   return (
-    <div className={`space-y-6 relative ${isEventActive ? 'min-h-screen' : ''}`} dir="rtl">
+    <div className={`crypto-game relative space-y-6 ${isEventActive ? 'min-h-screen' : ''}`} dir="rtl">
       {/* Major Event Dark Overlay & Effects */}
       {isEventActive && (
         <div className="fixed inset-0 pointer-events-none z-0">
@@ -1333,13 +1333,13 @@ const profitPercent = profit.dividedBy(20).times(100);
       )}
 
       {/* Header */}
-      <div className="text-center relative z-10">
+      <div className="surface-panel relative z-10 p-5 text-center sm:p-6">
         {/* Sound Toggle Button */}
         <Button
           variant="ghost"
           size="sm"
           onClick={() => setSoundEnabled(!soundEnabled)}
-          className="absolute left-0 top-0 text-muted-foreground hover:text-foreground"
+          className="absolute left-3 top-3 rounded-full text-muted-foreground hover:text-foreground"
           title={soundEnabled ? "השתק צלילים" : "הפעל צלילים"}
         >
           {soundEnabled ? (
@@ -1349,10 +1349,9 @@ const profitPercent = profit.dividedBy(20).times(100);
           )}
         </Button>
         
-        <h2 className={`text-3xl font-bold mb-2 flex items-center justify-center gap-2 ${isEventActive ? 'text-orange-400' : 'text-green-500'}`}>
-          {isEventActive ? <Flame className="w-8 h-8 animate-pulse" /> : <Zap className="w-8 h-8" />}
+        <h2 className={`mb-2 flex items-center justify-center gap-2 text-3xl font-bold ${isEventActive ? 'text-orange-400' : 'text-primary'}`}>
+          {isEventActive ? <Flame className="h-8 w-8 animate-pulse" /> : <Coins className="h-8 w-8" strokeWidth={1.5} />}
           קריפטו־גיים
-          {isEventActive ? <Flame className="w-8 h-8 animate-pulse" /> : <Zap className="w-8 h-8" />}
         </h2>
         <p className="text-muted-foreground">סחר במטבעות קריפטו וירטואליים!</p>
         {isCreator && (
@@ -1366,17 +1365,17 @@ const profitPercent = profit.dividedBy(20).times(100);
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
-        <Card className={`p-4 ${isEventActive ? 'bg-gradient-to-br from-green-900/70 to-green-950/70 border-green-400/50 shadow-lg shadow-green-500/10' : 'bg-gradient-to-br from-green-900/50 to-green-950/50 border-green-500/30'}`}>
+        <Card className={`p-4 ${isEventActive ? 'border-green-400/50 bg-green-950/60 shadow-lg shadow-green-500/10' : 'border-primary/20 bg-card/75'}`}>
           <div className="text-sm text-muted-foreground">יתרה</div>
-          <div className="text-2xl font-bold text-green-400">{formatPrice(gameState.balance)}</div>
+          <div className="mt-1 text-2xl font-bold text-primary">{formatPrice(gameState.balance)}</div>
         </Card>
-        <Card className={`p-4 ${isEventActive ? 'bg-gradient-to-br from-blue-900/70 to-blue-950/70 border-blue-400/50 shadow-lg shadow-blue-500/10' : 'bg-gradient-to-br from-blue-900/50 to-blue-950/50 border-blue-500/30'}`}>
+        <Card className={`p-4 ${isEventActive ? 'border-blue-400/50 bg-blue-950/60 shadow-lg shadow-blue-500/10' : 'border-primary/20 bg-card/75'}`}>
           <div className="text-sm text-muted-foreground">ערך תיק</div>
-          <div className="text-2xl font-bold text-blue-400">{formatPrice(getPortfolioValue())}</div>
+          <div className="mt-1 text-2xl font-bold text-primary">{formatPrice(getPortfolioValue())}</div>
         </Card>
-        <Card className={`p-4 ${isEventActive ? 'bg-gradient-to-br from-purple-900/70 to-purple-950/70 border-purple-400/50 shadow-lg shadow-purple-500/10' : 'bg-gradient-to-br from-purple-900/50 to-purple-950/50 border-purple-500/30'}`}>
+        <Card className={`p-4 ${isEventActive ? 'border-primary/50 bg-primary/10 shadow-glow' : 'border-primary/30 bg-primary/5'}`}>
           <div className="text-sm text-muted-foreground">סה"כ</div>
-          <div className="text-2xl font-bold text-purple-400">{formatPrice(totalValue)}</div>
+          <div className="mt-1 text-2xl font-bold text-primary">{formatPrice(totalValue)}</div>
         </Card>
         <Card className={`p-4 ${profit.greaterThanOrEqualTo(0) 
           ? (isEventActive ? 'bg-gradient-to-br from-emerald-900/70 to-emerald-950/70 border-emerald-400/50 shadow-lg shadow-emerald-500/10' : 'bg-gradient-to-br from-emerald-900/50 to-emerald-950/50 border-emerald-500/30')
@@ -1394,7 +1393,7 @@ const profitPercent = profit.dividedBy(20).times(100);
       <div className="flex flex-wrap gap-2 relative z-10">
         <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
           <DialogTrigger asChild>
-            <Button variant="outline" className="border-green-500/50 text-green-400 hover:bg-green-500/20">
+            <Button variant="outline" className="border-primary/30 text-primary hover:bg-primary/10">
               <Plus className="w-4 h-4 ml-2" />
               צור מטבע משלך
             </Button>
@@ -1460,7 +1459,7 @@ const profitPercent = profit.dividedBy(20).times(100);
           if (!open) setSellAmounts({});
         }}>
           <DialogTrigger asChild>
-            <Button variant="outline" className="border-blue-500/50 text-blue-400 hover:bg-blue-500/20">
+            <Button variant="outline" className="border-primary/30 text-primary hover:bg-primary/10">
               <Wallet className="w-4 h-4 ml-2" />
               מכור מטבעות
             </Button>
@@ -1493,7 +1492,7 @@ const profitPercent = profit.dividedBy(20).times(100);
                             <div>
                               <span className="font-bold">{crypto.name}</span>
                               <span className="text-xs text-muted-foreground mr-2">({crypto.symbol})</span>
-                              {crypto.isCustom && <Badge variant="outline" className="text-purple-500 border-purple-500 mr-2">שלי</Badge>}
+                              {crypto.isCustom && <Badge variant="outline" className="text-primary border-primary/40 mr-2">שלי</Badge>}
                             </div>
                             <div className={`text-sm ${crypto.change24h >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                               {crypto.change24h >= 0 ? '+' : ''}{crypto.change24h.toFixed(2)}%
@@ -1593,13 +1592,13 @@ const profitPercent = profit.dividedBy(20).times(100);
       </div>
 
       {/* Crypto List */}
-      <ScrollArea className="h-[400px]">
+      <ScrollArea className="h-[min(560px,65dvh)] rounded-2xl">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {filteredCryptos.map((crypto) => (
             <Card
               key={crypto.id}
-              className={`p-4 cursor-pointer transition-all hover:scale-[1.02] ${
-                crypto.isReal ? 'border-yellow-500/30' : crypto.isCustom ? 'border-purple-500/30' : 'border-green-500/30'
+              className={`cursor-pointer p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50 ${
+                crypto.isReal ? 'border-yellow-500/30' : crypto.isCustom ? 'border-primary/45' : 'border-border/70'
               } ${selectedCrypto?.id === crypto.id ? 'ring-2 ring-primary' : ''}`}
               onClick={() => setSelectedCrypto(crypto)}
             >
@@ -1607,7 +1606,7 @@ const profitPercent = profit.dividedBy(20).times(100);
                 <div className="flex items-center gap-2">
                   <span className="font-bold">{crypto.name}</span>
                   {crypto.isReal && <Badge variant="outline" className="text-yellow-500 border-yellow-500">אמיתי</Badge>}
-                  {crypto.isCustom && <Badge variant="outline" className="text-purple-500 border-purple-500">שלי</Badge>}
+                  {crypto.isCustom && <Badge variant="outline" className="text-primary border-primary/40">שלי</Badge>}
                 </div>
                 <span className="text-xs text-muted-foreground">{crypto.symbol}</span>
               </div>
@@ -1717,8 +1716,8 @@ const profitPercent = profit.dividedBy(20).times(100);
       )}
 
       {/* Warning */}
-      <Card className="p-4 bg-yellow-900/20 border-yellow-500/30">
-        <p className="text-center text-sm text-yellow-400">
+      <Card className="border-primary/20 bg-primary/5 p-4">
+        <p className="text-center text-sm leading-6 text-muted-foreground">
           ⚠️ זהירות! מחירים גבוהים יותר = רווחים גבוהים יותר אבל גם סיכון גבוה יותר להפסיד הכל!
         </p>
       </Card>

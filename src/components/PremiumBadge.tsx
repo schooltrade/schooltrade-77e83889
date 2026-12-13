@@ -12,10 +12,7 @@ export const PremiumBadge = ({ userCode }: PremiumBadgeProps) => {
   if (!showBadge) return null;
 
   return (
-    <Badge 
-      className="mr-1.5 bg-[#00C853] text-white border-none text-[10px] px-2 py-0.5 font-bold shadow-md"
-      style={{ backgroundColor: '#00C853' }}
-    >
+    <Badge className="mr-1.5 border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary shadow-sm">
       חבר מועדון
     </Badge>
   );

@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Coins, Trophy } from "lucide-react";
 
 interface LeaderboardEntry {
   id: string;
@@ -40,21 +41,21 @@ export const KeifLeaderboard = ({ userCode }: KeifLeaderboardProps) => {
       card: "bg-gradient-to-r from-yellow-500/20 via-amber-400/15 to-yellow-500/10 border-yellow-400/60",
       rank: "text-yellow-400 text-2xl",
       glow: "shadow-[0_0_25px_rgba(234,179,8,0.4)]",
-      emoji: "🥇",
+      emoji: "1",
       nameColor: "text-yellow-400",
     };
     if (rank === 2) return {
       card: "bg-gradient-to-r from-slate-400/20 via-gray-300/15 to-slate-400/10 border-slate-400/60",
       rank: "text-slate-300 text-xl",
       glow: "shadow-[0_0_20px_rgba(148,163,184,0.35)]",
-      emoji: "🥈",
+      emoji: "2",
       nameColor: "text-slate-300",
     };
     if (rank === 3) return {
       card: "bg-gradient-to-r from-orange-700/20 via-amber-700/15 to-orange-700/10 border-orange-600/60",
       rank: "text-orange-400 text-xl",
       glow: "shadow-[0_0_18px_rgba(194,120,0,0.35)]",
-      emoji: "🥉",
+      emoji: "3",
       nameColor: "text-orange-400",
     };
     return { card: "bg-card border-border", rank: "text-muted-foreground", glow: "", emoji: `${rank}`, nameColor: "text-foreground" };
@@ -71,7 +72,7 @@ export const KeifLeaderboard = ({ userCode }: KeifLeaderboardProps) => {
   if (entries.length === 0) {
     return (
       <div className="text-center py-20 text-muted-foreground">
-        <div className="text-5xl mb-4">🏆</div>
+        <Trophy className="mx-auto mb-4 h-12 w-12 text-primary" strokeWidth={1.4} />
         <p>עדיין אין משתמשים בטבלה</p>
         <p className="text-sm mt-2">היה הראשון להמיר קיף!</p>
       </div>
@@ -81,7 +82,7 @@ export const KeifLeaderboard = ({ userCode }: KeifLeaderboardProps) => {
   return (
     <div dir="rtl" className="space-y-4 max-w-lg mx-auto">
       <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold">🏆 טבלת מובילים</h2>
+        <h2 className="flex items-center justify-center gap-2 text-2xl font-bold"><Trophy className="h-6 w-6 text-primary" />טבלת מובילים</h2>
         <p className="text-muted-foreground text-sm mt-1">מדורגים לפי יתרת קיף</p>
       </div>
 
@@ -116,7 +117,7 @@ export const KeifLeaderboard = ({ userCode }: KeifLeaderboardProps) => {
                       <div className="font-bold text-primary text-lg">
                         {formatKeifExact(entry.total_keif)}
                       </div>
-                      <div className="text-xs text-muted-foreground">🪙 קיף</div>
+                      <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground"><Coins className="h-3 w-3" />קיף</div>
                     </div>
                   </div>
                   {rank === 1 && (

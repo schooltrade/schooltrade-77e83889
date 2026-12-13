@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { playSound } from "@/lib/sounds";
+import { ArrowDownUp, Coins } from "lucide-react";
 
 interface KeifConverterProps {
   userCode: string;
@@ -23,11 +24,11 @@ interface KeifBalance {
 }
 
 const SOURCE_GAMES = [
-  { key: "math", label: "🧮 משחק מתמטי", storageKey: "mathGameState", field: "converted_math" },
-  { key: "hebrew", label: "📚 משחק עברית", storageKey: "hebrewGameState", field: "converted_hebrew" },
-  { key: "english", label: "🇬🇧 משחק אנגלית", storageKey: "englishGameState", field: "converted_english" },
-  { key: "crypto", label: "💰 קריפטו-גיים", storageKey: "crypto-game-state", field: "converted_crypto" },
-  { key: "arcade", label: "🎮 משחקי ארקייד", storageKey: "__arcade__", field: "converted_arcade" },
+  { key: "math", label: "משחק מתמטיקה", storageKey: "mathGameState", field: "converted_math" },
+  { key: "hebrew", label: "משחק עברית", storageKey: "hebrewGameState", field: "converted_hebrew" },
+  { key: "english", label: "משחק אנגלית", storageKey: "englishGameState", field: "converted_english" },
+  { key: "crypto", label: "קריפטו־גיים", storageKey: "crypto-game-state", field: "converted_crypto" },
+  { key: "arcade", label: "משחקי ארקייד", storageKey: "__arcade__", field: "converted_arcade" },
 ];
 
 const getCryptoTotalValue = (parsed: any): number => {
@@ -167,7 +168,7 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
       requestAnimationFrame(tick);
 
       await loadKeifBalance();
-      toast({ title: `✨ הומר בהצלחה! +${totalConvertible.toLocaleString()} קיף` });
+      toast({ title: `הומר בהצלחה! +${totalConvertible.toLocaleString()} קיף` });
     } catch (e: any) {
       toast({ title: "שגיאה", description: e.message, variant: "destructive" });
     } finally {
@@ -181,7 +182,7 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
       <Card className="bg-gradient-to-br from-primary/10 via-accent/5 to-primary/5 border-primary/30 overflow-hidden relative">
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
         <CardContent className="pt-6 pb-6 text-center">
-          <div className="text-6xl mb-2">🪙</div>
+          <div className="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-2xl border border-primary/25 bg-primary/10 text-primary shadow-glow"><Coins className="h-8 w-8" strokeWidth={1.5} /></div>
           <div className={`text-5xl font-bold text-primary transition-all duration-300 ${animating ? "scale-110" : "scale-100"}`}
             style={{ textShadow: animating ? "0 0 30px hsl(var(--primary) / 0.6)" : "none" }}>
             {animating ? displayKeif.toLocaleString() : formatKeifExact(exactKeif)}
@@ -244,7 +245,7 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
           onClick={handleConvert}
           disabled={converting || selected.size === 0 || totalConvertible === 0}
         >
-          <span className="relative z-10">{converting ? "ממיר..." : "🪙 המר"}</span>
+          <span className="relative z-10 flex items-center gap-2">{converting ? "ממיר…" : <><ArrowDownUp className="h-5 w-5" />המר לקיפים</>}</span>
           {!converting && (
             <span className="absolute inset-0 bg-gradient-to-r from-primary to-accent opacity-0 hover:opacity-20 transition-opacity duration-300" />
           )}

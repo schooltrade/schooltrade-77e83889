@@ -721,8 +721,8 @@ export const ShadowMissions = () => {
   // ========== MENU ==========
   return (
     <div className="space-y-4 max-w-2xl mx-auto" dir="rtl">
-      <div className="text-center">
-        <h3 className="text-2xl font-bold text-cyan-400">🕶️ משימות צללים אונליין</h3>
+      <div className="surface-panel p-5 text-center">
+        <h3 className="text-2xl font-bold text-primary">משימות צללים אונליין</h3>
         <p className="text-sm text-muted-foreground">
           רמה {state.level} | נקודות: {state.totalPoints} | הושלמו: {state.completedMissions.length} | רצף: {state.streak} ימים
         </p>

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, KeyRound, Loader2 } from "lucide-react";
 
 interface LoginFormProps {
   onSuccess: (code: string, name: string, role: string) => void;
@@ -86,43 +86,30 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
   };
 
   return (
-    <form onSubmit={handleLogin} className="space-y-7" dir="rtl">
-      <div className="space-y-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary shadow-glow">
-          <ShieldCheck className="h-5 w-5" strokeWidth={1.6} aria-hidden="true" />
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-semibold text-primary">גישה לחשבון</p>
-          <h2 className="text-3xl font-semibold text-foreground sm:text-4xl">טוב לראות אותך שוב</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-            הזן את הקוד האישי שקיבלת בעת ההרשמה
-          </p>
-        </div>
-      </div>
-
+    <form onSubmit={handleLogin} className="space-y-6" dir="rtl">
       <div className="space-y-2.5">
-        <Label htmlFor="code" className="block px-1 text-sm font-medium text-foreground">
-          קוד אישי (9 ספרות)
-        </Label>
+        <Label htmlFor="code" className="block text-sm font-medium text-foreground">קוד אישי (9 ספרות)</Label>
         <div className="group relative">
           <Input
             id="code"
             type="text"
             inputMode="numeric"
+            autoComplete="off"
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 9))}
             placeholder="הזן קוד בן 9 ספרות"
             maxLength={9}
             disabled={loading}
-            className="h-14 rounded-xl border-border/80 bg-background/70 px-5 pl-12 text-right text-base tabular-nums shadow-inner placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 sm:h-16"
+            className="h-16 rounded-2xl border-border/90 bg-background/55 px-12 text-center text-lg font-medium tracking-[0.2em] shadow-inner placeholder:text-sm placeholder:font-normal placeholder:tracking-normal focus-visible:border-primary focus-visible:ring-primary/20"
+            dir="ltr"
           />
-          <KeyRound className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" strokeWidth={1.6} aria-hidden="true" />
+          <KeyRound className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" strokeWidth={1.6} aria-hidden="true" />
         </div>
       </div>
 
-      <Button type="submit" className="h-14 w-full rounded-xl bg-gradient-to-l from-primary to-accent text-base font-semibold shadow-glow sm:h-16" disabled={loading}>
-        <span>{loading ? "מתחבר..." : "התחבר"}</span>
-        {!loading && <ArrowLeft className="mr-auto h-5 w-5" aria-hidden="true" />}
+      <Button type="submit" className="h-14 w-full rounded-2xl text-base font-semibold shadow-glow sm:h-16" disabled={loading}>
+        {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+        <span>{loading ? "מתחבר…" : "התחבר"}</span>
       </Button>
     </form>
   );

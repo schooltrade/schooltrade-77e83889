@@ -357,8 +357,8 @@ export const MindArena = () => {
 
     return (
       <div className="space-y-4 max-w-2xl mx-auto" dir="rtl">
-        <div className="text-center">
-          <h3 className="text-2xl font-bold text-purple-400">🧠 אליפות המוחות: חידות עילית</h3>
+        <div className="surface-panel p-5 text-center">
+          <h3 className="text-2xl font-bold text-primary">אליפות המוחות: חידות עילית</h3>
           <p className="text-sm text-muted-foreground">רמה {state.level} | נקודות: {state.totalPoints} | נפתרו: {state.solved.length} | רצף: {state.streak}</p>
         </div>
 
@@ -372,9 +372,9 @@ export const MindArena = () => {
 
         {showBadge && (
           <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-            <div className="bg-card border-2 border-purple-500/50 rounded-2xl p-6 text-center animate-scale-in shadow-2xl">
+            <div className="bg-card border-2 border-primary/50 rounded-2xl p-6 text-center animate-scale-in shadow-2xl">
               <div className="text-4xl mb-2">{showBadge.split(" ")[0]}</div>
-              <p className="text-lg font-bold text-purple-400">תג חדש!</p>
+              <p className="text-lg font-bold text-primary">תג חדש!</p>
               <p className="font-medium">{showBadge}</p>
             </div>
           </div>
@@ -386,7 +386,7 @@ export const MindArena = () => {
             {state.badges.includes("genius") && <Badge className="bg-blue-500/20 text-blue-400">💡 גאון</Badge>}
             {state.badges.includes("speed") && <Badge className="bg-cyan-500/20 text-cyan-400">⚡ ברק</Badge>}
             {state.badges.includes("hacker") && <Badge className="bg-red-500/20 text-red-400">💻 האקר</Badge>}
-            {state.badges.includes("master") && <Badge className="bg-purple-500/20 text-purple-400">👑 מאסטר</Badge>}
+            {state.badges.includes("master") && <Badge className="bg-primary/15 text-primary">👑 מאסטר</Badge>}
           </div>
         )}
 
@@ -441,7 +441,7 @@ export const MindArena = () => {
         <div className="space-y-2">
           {puzzles.slice(0, 10).map((p, i) => (
             <button key={i} onClick={() => startPuzzle(p)}
-              className="w-full text-right p-4 rounded-xl border-2 border-border hover:border-purple-500/40 transition-all bg-card">
+              className="w-full text-right p-4 rounded-xl border-2 border-border hover:border-primary/40 transition-all bg-card">
               <div className="flex justify-between items-center">
                 <div>
                   <span className="text-lg ml-2">{catIcon(p.category)}</span>
@@ -480,7 +480,7 @@ export const MindArena = () => {
   // Playing
   return (
     <div className="max-w-lg mx-auto" dir="rtl">
-      <Card className="animate-fade-in border-purple-500/30">
+      <Card className="animate-fade-in border-primary/30">
         <CardHeader>
           <div className="flex justify-between items-center">
             <CardTitle className="text-lg">{catIcon(currentPuzzle?.category || "")} חידה</CardTitle>

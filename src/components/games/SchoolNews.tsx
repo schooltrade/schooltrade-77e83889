@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 import { he } from "date-fns/locale";
+import { Camera, Image, Inbox, Loader2, LockKeyhole, Newspaper, PenLine, Send, Trash2, X } from "lucide-react";
 
 interface NewsItem {
   id: string;
@@ -244,164 +245,50 @@ export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
+    return <div className="surface-panel flex min-h-72 flex-col items-center justify-center gap-4" role="status"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="text-sm text-muted-foreground">טוען חדשות…</p></div>;
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-4 space-y-6" dir="rtl">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold mb-2">📰 חדשות של רמות ויצמן</h2>
-        <p className="text-muted-foreground">כל העדכונים והחדשות מבית הספר</p>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-6" dir="rtl">
+      <section className="surface-panel p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="section-heading"><span className="section-icon"><Newspaper className="h-6 w-6" strokeWidth={1.6} /></span><div><p className="section-eyebrow">עדכונים רשמיים</p><h2 className="section-title">חדשות של רמות ויצמן</h2><p className="section-description">כל העדכונים והחדשות מבית הספר, בזמן אמת.</p></div></div>
+          <span className="rounded-full border border-border/60 bg-background/40 px-3 py-1.5 text-xs text-muted-foreground">{news.length} עדכונים</span>
+        </div>
+      </section>
 
-      {/* Publisher Panel - only for admin code */}
       {isPublisher ? (
-        <Card className="border-primary/50 bg-primary/5">
-          <CardHeader className="pb-2">
-            <p className="font-medium">📝 פרסום חדשות חדשות</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Textarea
-              placeholder="כתוב את תוכן החדשות כאן..."
-              value={newContent}
-              onChange={(e) => setNewContent(e.target.value)}
-              rows={4}
-              className="resize-none"
-            />
-            <div className="space-y-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageSelect}
-                className="hidden"
-              />
-              {!cameraActive && (
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    🖼️ {newImageFile ? "החלף תמונה" : "מהגלריה"}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={startCamera}
-                  >
-                    📷 צלם תמונה
-                  </Button>
-                </div>
-              )}
-
-              {cameraActive && (
-                <div className="space-y-2">
-                  <div className="relative rounded-lg overflow-hidden bg-black">
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="w-full h-64 object-cover"
-                    />
-                    <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                      <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                      מצלמה פעילה
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="button" onClick={capturePhoto} className="flex-1">
-                      📸 צלם
-                    </Button>
-                    <Button type="button" variant="outline" onClick={stopCamera}>
-                      ביטול
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {newImagePreview && !cameraActive && (
-                <div className="relative rounded-lg overflow-hidden">
-                  <img src={newImagePreview} alt="תצוגה מקדימה" className="w-full h-40 object-cover rounded-lg" />
-                  <button
-                    onClick={() => { setNewImageFile(null); if (newImagePreview) URL.revokeObjectURL(newImagePreview); setNewImagePreview(""); }}
-                    className="absolute top-2 left-2 bg-black/60 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                  >✕</button>
-                </div>
-              )}
-            </div>
-            <Button onClick={publishNews} disabled={publishing || !newContent.trim()} className="w-full">
-              {publishing ? "מפרסם..." : "פרסם חדשות"}
-            </Button>
+        <Card className="overflow-hidden border-primary/25 bg-primary/5">
+          <CardHeader className="border-b border-border/60 pb-4"><p className="flex items-center gap-2 font-semibold"><PenLine className="h-5 w-5 text-primary" />פרסום עדכון חדש</p></CardHeader>
+          <CardContent className="space-y-4 pt-5">
+            <Textarea aria-label="תוכן העדכון" placeholder="כתוב את תוכן החדשות כאן…" value={newContent} onChange={(e) => setNewContent(e.target.value)} rows={4} className="resize-none bg-background/50" />
+            <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageSelect} className="hidden" />
+            {!cameraActive && <div className="grid grid-cols-2 gap-3">
+              <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}><Image className="h-4 w-4" />{newImageFile ? "החלף תמונה" : "מהגלריה"}</Button>
+              <Button type="button" variant="outline" onClick={startCamera}><Camera className="h-4 w-4" />צלם תמונה</Button>
+            </div>}
+            {cameraActive && <div className="space-y-3">
+              <div className="relative overflow-hidden rounded-2xl bg-background"><video ref={videoRef} autoPlay playsInline muted className="h-64 w-full object-cover" /><div className="absolute right-3 top-3 flex items-center gap-2 rounded-full bg-destructive px-3 py-1 text-xs text-destructive-foreground"><span className="h-2 w-2 animate-pulse rounded-full bg-current" />מצלמה פעילה</div></div>
+              <div className="flex gap-2"><Button type="button" onClick={capturePhoto} className="flex-1"><Camera className="h-4 w-4" />צלם</Button><Button type="button" variant="outline" onClick={stopCamera}>ביטול</Button></div>
+            </div>}
+            {newImagePreview && !cameraActive && <div className="relative overflow-hidden rounded-2xl"><img src={newImagePreview} alt="תצוגה מקדימה של תמונת העדכון" className="h-48 w-full object-cover" /><button type="button" aria-label="הסרת התמונה" onClick={() => { setNewImageFile(null); if (newImagePreview) URL.revokeObjectURL(newImagePreview); setNewImagePreview(""); }} className="absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur-md"><X className="h-4 w-4" /></button></div>}
+            <Button onClick={publishNews} disabled={publishing || !newContent.trim()} className="h-12 w-full">{publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{publishing ? "מפרסם…" : "פרסם חדשות"}</Button>
           </CardContent>
         </Card>
-      ) : (
-        <Card className="border-muted">
-          <CardContent className="py-6 text-center text-muted-foreground">
-            <p>📖 רק מנהלים יכולים לפרסם חדשות</p>
-          </CardContent>
-        </Card>
-      )}
+      ) : <div className="flex items-center justify-center gap-2 rounded-2xl border border-border/60 bg-card/35 px-4 py-3 text-sm text-muted-foreground"><LockKeyhole className="h-4 w-4" />רק מנהלים יכולים לפרסם חדשות</div>}
 
-      {/* News Feed */}
-      <ScrollArea className="h-[600px] pr-4">
+      <ScrollArea className="h-[min(680px,68dvh)] pl-1">
         <div className="space-y-4">
-          {news.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center text-muted-foreground">
-                <p className="text-4xl mb-4">📭</p>
-                <p>אין חדשות עדיין</p>
+          {news.length === 0 ? <Card><CardContent className="flex flex-col items-center py-14 text-center text-muted-foreground"><Inbox className="mb-4 h-10 w-10 text-primary" strokeWidth={1.4} /><p>אין חדשות עדיין</p></CardContent></Card> : news.map((item) => (
+            <Card key={item.id} className="animate-fade-in overflow-hidden">
+              {item.image_url && <div className="h-56 w-full overflow-hidden bg-muted"><img src={item.image_url} alt="תמונה המלווה את עדכון בית הספר" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} /></div>}
+              <CardContent className="space-y-4 p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><span className="font-semibold">{item.author_name}</span><span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">מפרסם רשמי</span></div><time className="text-xs text-muted-foreground">{formatDate(item.created_at)}</time></div>
+                <p className="whitespace-pre-wrap text-base leading-7 text-foreground/95"><LinkifiedText text={item.content} /></p>
+                {isPublisher && <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => deleteNews(item.id)}><Trash2 className="h-4 w-4" />מחק</Button>}
               </CardContent>
             </Card>
-          ) : (
-            news.map((item) => (
-              <Card key={item.id} className="animate-fade-in overflow-hidden">
-                {item.image_url && (
-                  <div className="w-full h-48 overflow-hidden">
-                    <img
-                      src={item.image_url}
-                      alt="News"
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = 'none';
-                      }}
-                    />
-                  </div>
-                )}
-                <CardContent className="py-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{item.author_name}</span>
-                      <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded-full">
-                        מפרסם רשמי
-                      </span>
-                    </div>
-                    <span className="text-sm text-muted-foreground">
-                      {formatDate(item.created_at)}
-                    </span>
-                  </div>
-                  <p className="text-lg leading-relaxed whitespace-pre-wrap">
-                    <LinkifiedText text={item.content} />
-                  </p>
-                  {isPublisher && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => deleteNews(item.id)}
-                    >
-                      🗑️ מחק
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ))
-          )}
+          ))}
         </div>
       </ScrollArea>
     </div>

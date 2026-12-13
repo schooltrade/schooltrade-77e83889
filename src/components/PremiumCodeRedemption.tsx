@@ -68,8 +68,8 @@ export const PremiumCodeRedemption = ({ userCode, onPremiumActivated }: PremiumC
   };
 
   return (
-    <div className="bg-card rounded-2xl border-2 border-[#00C853]/30 p-6 space-y-4">
-      <h3 className="text-lg font-bold text-center text-[#00C853]">🌟 הפעלת קוד חבר מועדון</h3>
+    <div className="space-y-4 rounded-2xl border border-primary/25 bg-card/75 p-6 shadow-soft">
+      <h3 className="text-center text-lg font-bold text-primary">הפעלת קוד חבר מועדון</h3>
       <p className="text-sm text-muted-foreground text-center">הזן קוד מיוחד כדי לקבל גישה לחבר מועדון</p>
       <div className="flex gap-2">
         <Input
@@ -82,7 +82,7 @@ export const PremiumCodeRedemption = ({ userCode, onPremiumActivated }: PremiumC
         <Button
           onClick={handleRedeem}
           disabled={loading || !code.trim()}
-          className="bg-[#00C853] hover:bg-[#00C853]/80 text-white min-w-[80px]"
+          className="min-w-[80px]"
         >
           {loading ? "..." : "הפעל"}
         </Button>

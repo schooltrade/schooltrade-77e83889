@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Flame, Globe2, Heart, Smile, Sparkles, Trophy } from "lucide-react";
 
 type Difficulty = "easy" | "medium" | "hard";
 
@@ -183,7 +184,7 @@ export const CountryFlagGame = () => {
   if (!difficulty || gameOver) {
     return (
       <div className="max-w-lg mx-auto space-y-6 text-center" dir="rtl">
-        <h2 className="text-3xl font-bold">🌍 משחק המדינות</h2>
+        <div className="surface-panel p-6"><Globe2 className="mx-auto mb-3 h-9 w-9 text-primary" strokeWidth={1.5} /><h2 className="text-3xl font-bold">משחק המדינות</h2></div>
         <p className="text-muted-foreground">זהה את הדגל ובחר את המדינה הנכונה</p>
 
         {gameOver && (
@@ -201,22 +202,22 @@ export const CountryFlagGame = () => {
 
         <Card>
           <CardContent className="py-6 space-y-2">
-            <p className="font-medium">🏆 השיא שלך: <span className="text-primary font-bold">{bestStreak}</span></p>
+            <p className="flex items-center justify-center gap-2 font-medium"><Trophy className="h-5 w-5 text-primary" />השיא שלך: <span className="font-bold text-primary">{bestStreak}</span></p>
           </CardContent>
         </Card>
 
         <p className="font-semibold">בחר רמת קושי:</p>
         <div className="grid grid-cols-3 gap-3">
           <Button onClick={() => startGame("easy")} variant="outline" className="flex-col h-auto py-4 border-green-500/40 hover:bg-green-500/10">
-            <span className="text-xl">😊</span>
+            <Smile className="h-6 w-6 text-primary" />
             <span>קל</span>
           </Button>
           <Button onClick={() => startGame("medium")} variant="outline" className="flex-col h-auto py-4 border-yellow-500/40 hover:bg-yellow-500/10">
-            <span className="text-xl">🤔</span>
+            <Sparkles className="h-6 w-6 text-primary" />
             <span>בינוני</span>
           </Button>
           <Button onClick={() => startGame("hard")} variant="outline" className="flex-col h-auto py-4 border-red-500/40 hover:bg-red-500/10">
-            <span className="text-xl">🔥</span>
+            <Flame className="h-6 w-6 text-destructive" />
             <span>קשה</span>
           </Button>
         </div>
@@ -237,9 +238,7 @@ export const CountryFlagGame = () => {
           <span className="text-sm font-medium">רצף: <span className="text-primary font-bold">{streak}</span></span>
           <div className="flex gap-0.5">
             {Array.from({ length: 3 }).map((_, i) => (
-              <span key={i} className={`text-lg transition-all duration-300 ${i < hearts ? "opacity-100 scale-100" : "opacity-30 scale-75"}`}>
-                ❤️
-              </span>
+              <Heart key={i} aria-label="חיים" className={`h-5 w-5 fill-current text-destructive transition-all duration-300 ${i < hearts ? "scale-100 opacity-100" : "scale-75 opacity-30"}`} />
             ))}
           </div>
         </div>

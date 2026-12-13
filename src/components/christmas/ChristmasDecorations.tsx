@@ -16,7 +16,7 @@ export const ChristmasDecorations = () => (
     <ChristmasSkinArt
       skinId="all-skin-3"
       alt=""
-      className="absolute bottom-5 right-4 hidden w-24 rounded-2xl opacity-70 shadow-2xl lg:block xl:w-28"
+      className="absolute bottom-40 left-6 hidden w-20 rounded-2xl opacity-60 shadow-2xl lg:block xl:w-24"
     />
   </div>
 );

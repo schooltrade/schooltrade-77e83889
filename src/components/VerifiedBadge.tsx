@@ -18,8 +18,8 @@ export const VerifiedBadge = ({ userCode }: VerifiedBadgeProps) => {
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="inline-flex items-center justify-center ml-1">
-            <span className="relative inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1DA1F2]">
-              <Check className="w-2.5 h-2.5 text-white" strokeWidth={3} />
+            <span className="relative inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <Check className="h-2.5 w-2.5" strokeWidth={3} />
             </span>
           </span>
         </TooltipTrigger>

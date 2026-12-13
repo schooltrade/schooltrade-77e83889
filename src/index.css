@@ -109,78 +109,45 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Discord-inspired dark palette (applied as default) */
-    --background: 222 47% 6%;          /* #0b0f1a near-black */
-    --foreground: 210 40% 98%;         /* near-white */
-
-    --card: 222 39% 11%;               /* #111827 */
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222 39% 13%;
-    --popover-foreground: 210 40% 98%;
-
-    /* Discord blurple #5865F2 */
-    --primary: 235 86% 65%;
+    /* SchoolTrade midnight design system */
+    --background: 222 52% 5%;
+    --foreground: 215 38% 96%;
+    --card: 220 38% 10%;
+    --card-foreground: 215 38% 96%;
+    --popover: 220 40% 12%;
+    --popover-foreground: 215 38% 96%;
+    --primary: 217 100% 61%;
     --primary-foreground: 0 0% 100%;
-    --primary-glow: 245 80% 70%;
-
-    --secondary: 220 26% 18%;          /* #1f2937 panels */
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 220 22% 16%;
-    --muted-foreground: 217 15% 70%;
-
-    --accent: 245 80% 70%;             /* soft purple glow */
+    --primary-glow: 202 100% 66%;
+    --brand-sky: 199 100% 70%;
+    --brand-deep: 230 82% 55%;
+    --secondary: 219 28% 16%;
+    --secondary-foreground: 215 38% 96%;
+    --muted: 220 24% 14%;
+    --muted-foreground: 216 20% 70%;
+    --accent: 213 92% 62%;
     --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 75% 60%;
+    --destructive: 0 72% 60%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 220 18% 20%;
-    --input: 220 18% 18%;
-    --ring: 235 86% 65%;
-
-    --radius: 0.85rem;
-
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(235 86% 65%), hsl(245 80% 70%));
-    --gradient-hero: linear-gradient(135deg, hsl(235 86% 65% / 0.18), hsl(245 80% 70% / 0.08));
-
-    /* Shadows (soft, layered) */
-    --shadow-soft: 0 4px 16px hsl(222 47% 3% / 0.4);
-    --shadow-glow: 0 0 24px hsl(235 86% 65% / 0.35);
+    --border: 217 26% 22%;
+    --input: 217 26% 24%;
+    --ring: 217 100% 65%;
+    --radius: 1rem;
+    --gradient-primary: linear-gradient(135deg, hsl(211 100% 68%), hsl(var(--primary)) 58%, hsl(224 92% 57%));
+    --gradient-hero: radial-gradient(circle at 75% 10%, hsl(var(--primary) / .14), transparent 48%);
+    --shadow-soft: 0 12px 36px hsl(222 55% 2% / .32), inset 0 1px hsl(var(--foreground) / .025);
+    --shadow-glow: 0 12px 32px -12px hsl(var(--primary) / .52);
+    --sidebar-background: 220 40% 9%;
+    --sidebar-foreground: 215 38% 96%;
+    --sidebar-primary: 217 100% 61%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 219 28% 16%;
+    --sidebar-accent-foreground: 215 38% 96%;
+    --sidebar-border: 217 26% 22%;
+    --sidebar-ring: 217 100% 65%;
   }
 
-  .dark {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
-
-    --card: 222 39% 11%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222 39% 13%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 235 86% 65%;
-    --primary-foreground: 0 0% 100%;
-    --primary-glow: 245 80% 70%;
-
-    --secondary: 220 26% 18%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 220 22% 16%;
-    --muted-foreground: 217 15% 70%;
-
-    --accent: 245 80% 70%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 75% 60%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 220 18% 20%;
-    --input: 220 18% 18%;
-    --ring: 235 86% 65%;
-  }
+  .dark { color-scheme: dark; }
 }
 
 @layer base {
@@ -197,11 +164,17 @@ All colors MUST be HSL.
 
   body {
     background:
-      radial-gradient(1200px 600px at 80% -10%, hsl(235 86% 65% / 0.10), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, hsl(245 80% 70% / 0.08), transparent 60%),
+      radial-gradient(1100px 620px at 82% -12%, hsl(var(--primary) / .09), transparent 62%),
+      radial-gradient(800px 520px at -10% 105%, hsl(var(--brand-sky) / .045), transparent 65%),
       hsl(var(--background));
     min-height: 100dvh;
+    font-family: "Heebo", "Arial Hebrew", Arial, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
   }
+
+  .brand-wordmark, [dir="ltr"] { font-family: "Manrope", "Heebo", Arial, sans-serif; }
+  [dir="rtl"] input, [dir="rtl"] textarea, [dir="rtl"] button { font-family: "Heebo", "Arial Hebrew", Arial, sans-serif; }
 
   #root {
     width: 100%;
@@ -220,17 +193,15 @@ All colors MUST be HSL.
 
   /* Premium button micro-interactions */
   button:not(:disabled):hover {
-    transform: translateY(-1px) scale(1.02);
+    transform: translateY(-1px);
   }
   button:not(:disabled):active {
-    transform: translateY(0) scale(0.97);
+    transform: translateY(0) scale(0.985);
     transition-duration: 90ms;
   }
 
-  /* Card / container hover lift */
-  .card, [class*="rounded-"][class*="border"] {
-    will-change: transform;
-  }
+  /* Only animated surfaces opt into GPU compositing. */
+  .premium-card, .game-card, .auth-card { will-change: transform; }
 
   /* Input focus glow */
   input:focus-visible, textarea:focus-visible, select:focus-visible {
@@ -268,7 +239,7 @@ All colors MUST be HSL.
     text-shadow: 0 0 10px hsl(var(--primary-foreground) / 0.45);
   }
 
-  /* Custom scrollbar — Discord-like */
+  /* Custom scrollbar — quiet midnight chrome */
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: hsl(var(--background)); }
   ::-webkit-scrollbar-thumb {
@@ -485,19 +456,19 @@ All colors MUST be HSL.
 
   @keyframes premiumGlow {
     0%, 100% {
-      text-shadow: 0 0 5px rgba(0, 200, 83, 0.3);
+      text-shadow: 0 0 5px hsl(var(--primary) / .3);
     }
     50% {
-      text-shadow: 0 0 15px rgba(0, 200, 83, 0.6), 0 0 25px rgba(0, 200, 83, 0.4);
+      text-shadow: 0 0 15px hsl(var(--primary) / .5), 0 0 25px hsl(var(--primary) / .3);
     }
   }
 
   .premium-text-glow {
-    text-shadow: 0 0 10px rgba(0, 200, 83, 0.4), 0 0 20px rgba(0, 200, 83, 0.2);
+    text-shadow: 0 0 16px hsl(var(--primary) / .32);
   }
 
   .premium-sparkle-bg {
-    background: linear-gradient(90deg, transparent 0%, rgba(0, 200, 83, 0.05) 25%, rgba(0, 200, 83, 0.1) 50%, rgba(0, 200, 83, 0.05) 75%, transparent 100%);
+    background: linear-gradient(90deg, transparent 0%, hsl(var(--primary) / .05) 25%, hsl(var(--primary) / .1) 50%, hsl(var(--primary) / .05) 75%, transparent 100%);
     background-size: 200% 100%;
     animation: shimmer 3s ease-in-out infinite;
   }
@@ -515,8 +486,8 @@ All colors MUST be HSL.
     pointer-events: none;
     z-index: -1;
     background:
-      radial-gradient(60% 50% at 50% 0%, rgba(0, 200, 83, 0.16), transparent 70%),
-      radial-gradient(60% 50% at 50% 100%, rgba(88, 101, 242, 0.12), transparent 70%);
+      radial-gradient(60% 50% at 50% 0%, hsl(var(--primary) / .14), transparent 70%),
+      radial-gradient(60% 50% at 50% 100%, hsl(var(--brand-sky) / .08), transparent 70%);
     animation: premiumAuraPulse 6s ease-in-out infinite;
     will-change: opacity;
   }
@@ -565,12 +536,14 @@ All colors MUST be HSL.
     box-shadow: none !important;
   }
   .book-cover {
-    background: linear-gradient(135deg, #5b3a1f 0%, #8b5a2b 50%, #5b3a1f 100%);
-    box-shadow: inset 0 0 40px rgba(0,0,0,0.4), 0 8px 20px rgba(0,0,0,0.4);
-    border-right: 6px solid #3a2410;
+    background:
+      radial-gradient(circle at 15% 0%, hsl(var(--primary) / .18), transparent 48%),
+      linear-gradient(145deg, hsl(var(--secondary)), hsl(var(--card)) 62%, hsl(var(--background)));
+    box-shadow: inset 0 1px hsl(var(--foreground) / .05), 0 14px 28px hsl(var(--background) / .4);
+    border-right: 5px solid hsl(var(--primary) / .48);
   }
   .book-spine-shadow {
-    background: linear-gradient(to right, rgba(0,0,0,0.45), transparent 12%);
+    background: linear-gradient(to left, hsl(var(--background) / .45), transparent 16%);
   }
   .book-page {
     background: #fdfaf2;
@@ -658,13 +631,13 @@ All colors MUST be HSL.
 
 /* Messenger (WhatsApp-inspired, original styling) */
 :root {
-  --chat-wall: 222 40% 7%;
-  --chat-wall-dot: 235 60% 70% / 0.06;
-  --bubble-out: 158 62% 24%;
-  --bubble-out-foreground: 150 30% 96%;
-  --bubble-in: 222 32% 15%;
-  --bubble-in-foreground: 210 40% 96%;
-  --chat-accent: 152 68% 45%;
+  --chat-wall: 222 46% 7%;
+  --chat-wall-dot: 217 90% 75% / 0.055;
+  --bubble-out: 217 82% 33%;
+  --bubble-out-foreground: 215 38% 98%;
+  --bubble-in: 220 30% 16%;
+  --bubble-in-foreground: 215 38% 96%;
+  --chat-accent: 217 100% 66%;
 }
 .chat-wallpaper {
   background-color: hsl(var(--chat-wall));
@@ -683,7 +656,7 @@ All colors MUST be HSL.
 .bubble-out.bubble-tail::before { left: -8px; background: hsl(var(--bubble-out)); clip-path: polygon(100% 0, 0 0, 100% 100%); }
 .bubble-in.bubble-tail::before { right: -8px; background: hsl(var(--bubble-in)); clip-path: polygon(0 0, 100% 0, 0 100%); }
 .chat-accent { color: hsl(var(--chat-accent)); }
-.bg-chat-accent { background: hsl(var(--chat-accent)); color: hsl(222 47% 6%); }
+.bg-chat-accent { background: hsl(var(--chat-accent)); color: hsl(var(--primary-foreground)); }
 .sticker-card {
   background: linear-gradient(145deg, hsl(var(--sticker-hue) 80% 62%), hsl(calc(var(--sticker-hue) + 40) 75% 48%));
   color: hsl(222 47% 6%);
@@ -995,4 +968,147 @@ All colors MUST be HSL.
 @keyframes christmas-idle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) {
   .christmas-snowflake, .christmas-fog, .christmas-light, .christmas-art-frame::after, .christmas-item { animation: none !important; }
+}
+
+/* ===== SchoolTrade premium application shell ===== */
+.auth-scene {
+  background-color: hsl(var(--background));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+.auth-scene-overlay {
+  background:
+    linear-gradient(90deg, hsl(var(--background) / .1) 0%, hsl(var(--background) / .32) 36%, hsl(var(--background) / .68) 72%, hsl(var(--background) / .82) 100%),
+    linear-gradient(0deg, hsl(var(--background) / .68), transparent 45%, hsl(var(--background) / .22));
+}
+.auth-card {
+  box-shadow: 0 32px 90px hsl(222 60% 2% / .55), inset 0 1px hsl(var(--foreground) / .045);
+}
+.auth-help[open] summary { margin-bottom: .25rem; }
+.auth-help p { animation: fadeSlideIn 220ms ease-out both; }
+.app-header { box-shadow: 0 10px 36px hsl(222 55% 2% / .18); }
+.app-sidebar { backdrop-filter: blur(22px); }
+.nav-item {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 58px;
+  align-items: center;
+  gap: .75rem;
+  border: 1px solid transparent;
+  border-radius: 1rem;
+  padding: .55rem .65rem;
+  color: hsl(var(--muted-foreground));
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.nav-item:hover { background: hsl(var(--secondary) / .58); color: hsl(var(--foreground)); }
+.nav-item-active {
+  border-color: hsl(var(--primary) / .22);
+  background: linear-gradient(90deg, hsl(var(--primary) / .16), hsl(var(--primary) / .055));
+  color: hsl(var(--foreground));
+  box-shadow: inset -3px 0 hsl(var(--primary)), 0 10px 26px -18px hsl(var(--primary) / .65);
+}
+.nav-item-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid hsl(var(--border) / .6);
+  border-radius: .8rem;
+  background: hsl(var(--background) / .42);
+  color: hsl(var(--muted-foreground));
+  transition: inherit;
+}
+.nav-item:hover .nav-item-icon, .nav-item-active .nav-item-icon { border-color: hsl(var(--primary) / .28); color: hsl(var(--primary)); background: hsl(var(--primary) / .09); }
+.nav-item-compact { min-height: 48px; }
+.nav-item-compact .nav-item-icon { width: 34px; height: 34px; }
+.mobile-bottom-nav { padding-bottom: max(.375rem, env(safe-area-inset-bottom)); }
+.mobile-nav-button {
+  display: flex;
+  min-width: 0;
+  min-height: 54px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  border-radius: .85rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+  font-weight: 600;
+  transition: color 180ms ease, background-color 180ms ease, transform 150ms ease;
+}
+.mobile-nav-button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-nav-button-active { background: hsl(var(--primary) / .14); color: hsl(var(--primary)); }
+.page-enter { animation: page-premium-enter 360ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes page-premium-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.surface-panel {
+  border: 1px solid hsl(var(--border) / .72);
+  border-radius: 1.5rem;
+  background: linear-gradient(145deg, hsl(var(--card) / .84), hsl(var(--card) / .56));
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(18px);
+}
+.section-heading { display: flex; align-items: center; gap: .9rem; }
+.section-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid hsl(var(--primary) / .24);
+  border-radius: 1rem;
+  background: hsl(var(--primary) / .09);
+  color: hsl(var(--primary));
+  box-shadow: inset 0 1px hsl(var(--foreground) / .04);
+}
+.section-eyebrow { color: hsl(var(--primary)); font-size: .75rem; font-weight: 600; letter-spacing: .02em; }
+.section-title { margin-top: .15rem; color: hsl(var(--foreground)); font-size: clamp(1.5rem,2.5vw,2rem); font-weight: 650; letter-spacing: -.025em; }
+.section-description { margin-top: .25rem; color: hsl(var(--muted-foreground)); font-size: .9rem; line-height: 1.65; }
+.game-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 184px;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border) / .75);
+  border-radius: 1.35rem;
+  background:
+    radial-gradient(circle at 0% 0%, hsl(var(--primary) / .11), transparent 48%),
+    linear-gradient(145deg, hsl(var(--card) / .92), hsl(var(--background) / .58));
+  padding: 1.25rem;
+  text-align: right;
+  box-shadow: var(--shadow-soft);
+  transition: transform 220ms cubic-bezier(.22,1,.36,1), border-color 220ms ease, box-shadow 220ms ease;
+}
+.game-card::after { content: ""; position: absolute; inset-inline: 20%; top: 0; height: 1px; background: linear-gradient(90deg, transparent, hsl(var(--primary) / .5), transparent); }
+.game-card:hover { transform: translateY(-3px); border-color: hsl(var(--primary) / .38); box-shadow: 0 22px 48px -22px hsl(var(--primary) / .35); }
+.game-card-icon { display: grid; width: 46px; height: 46px; place-items: center; border: 1px solid hsl(var(--primary) / .22); border-radius: 1rem; background: hsl(var(--primary) / .09); color: hsl(var(--primary)); }
+.game-card-title { margin-top: 1rem; font-size: 1.05rem; font-weight: 650; color: hsl(var(--foreground)); }
+.game-card-description { margin-top: .3rem; color: hsl(var(--muted-foreground)); font-size: .85rem; line-height: 1.55; }
+.game-card-action { margin-top: auto; padding-top: .85rem; color: hsl(var(--primary)); font-size: .8rem; font-weight: 600; opacity: .72; transition: opacity 180ms ease; }
+.game-card:hover .game-card-action { opacity: 1; }
+.chat-avatar { background: linear-gradient(145deg, hsl(var(--primary) / .2), hsl(var(--secondary))); }
+.bubble { border: 1px solid hsl(var(--foreground) / .035); border-radius: 1rem; box-shadow: 0 8px 24px hsl(222 55% 2% / .18); }
+.bubble-out { border-top-left-radius: .3rem; }
+.bubble-in { border-top-right-radius: .3rem; }
+.conversation-item[aria-pressed="true"] { background: hsl(var(--primary) / .1) !important; }
+.conversation-filter[aria-selected="true"] { background: hsl(var(--primary) / .13); color: hsl(var(--primary)); }
+.app-season-halloween { background: radial-gradient(circle at 50% 0%, hsl(25 80% 40% / .06), transparent 42%), hsl(var(--background)); }
+.app-season-christmas { background: radial-gradient(circle at 50% 0%, hsl(var(--primary) / .08), transparent 42%), hsl(var(--background)); }
+
+@media (max-width: 1023px) {
+  .auth-scene { background-position: 22% center; }
+  .auth-scene-overlay { background: linear-gradient(0deg, hsl(var(--background) / .94), hsl(var(--background) / .64) 55%, hsl(var(--background) / .72)); }
+}
+@media (max-width: 639px) {
+  .auth-scene { background-position: 18% center; }
+  .auth-card { border-radius: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .auth-help p { animation: none; }
+  .game-card, .game-card:hover, .nav-item { transform: none; transition: none; }
 }

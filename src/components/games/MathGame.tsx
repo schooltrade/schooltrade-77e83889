@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Calculator, Trophy } from "lucide-react";
 
 const CLASS_LEVELS = ["א", "ב", "ג", "ד", "ה", "ו", "ז", "ח", "ט", "י", "יא"];
 
@@ -591,11 +592,11 @@ export const MathGame = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-4" dir="rtl">
+    <div className="mx-auto max-w-3xl" dir="rtl">
       {phase === "classSelect" && (
         <Card className="animate-fade-in">
           <CardHeader>
-            <CardTitle className="text-center text-2xl">🧮 משחק מתמטי</CardTitle>
+            <CardTitle className="flex items-center justify-center gap-2 text-center text-2xl"><Calculator className="h-6 w-6 text-primary" />משחק מתמטיקה</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <p className="text-center text-muted-foreground">בחר רמת כיתה:</p>
@@ -629,7 +630,7 @@ export const MathGame = () => {
       {phase === "modeSelect" && (
         <Card className="animate-fade-in">
           <CardHeader>
-            <CardTitle className="text-center text-2xl">🧮 משחק מתמטי - כיתה {CLASS_LEVELS[selectedClass]}</CardTitle>
+            <CardTitle className="flex items-center justify-center gap-2 text-center text-2xl"><Calculator className="h-6 w-6 text-primary" />משחק מתמטיקה · כיתה {CLASS_LEVELS[selectedClass]}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="text-center p-4 bg-primary/10 rounded-lg">
@@ -761,7 +762,7 @@ export const MathGame = () => {
             <div className="py-8 space-y-4">
               <p className="text-2xl">⏱️ זמן כולל: {formatTime(totalTime)}</p>
               <p className="text-2xl">✅ תשובות נכונות: {correctAnswers}/25</p>
-              <p className="text-3xl font-bold text-primary">🏆 נקודות שנצברו: {earnedPoints}</p>
+              <p className="flex items-center justify-center gap-2 text-3xl font-bold text-primary"><Trophy className="h-7 w-7" />נקודות שנצברו: {earnedPoints}</p>
             </div>
             <Button onClick={resetToMenu} className="w-full py-6 text-lg">
               חזור לתפריט

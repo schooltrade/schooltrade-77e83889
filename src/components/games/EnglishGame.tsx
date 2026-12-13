@@ -359,7 +359,7 @@ export const EnglishGame = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-4" dir="rtl">
+    <div className="mx-auto max-w-3xl" dir="rtl">
       {phase === "classSelect" && (
         <Card className="animate-fade-in">
           <CardHeader>
