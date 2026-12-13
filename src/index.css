@@ -1112,3 +1112,77 @@ All colors MUST be HSL.
   .page-enter, .auth-help p { animation: none; }
   .game-card, .game-card:hover, .nav-item { transform: none; transition: none; }
 }
+
+/* ---------- Digital library ---------- */
+:root {
+  --cover-midnight: 224 64% 22%; --cover-midnight-2: 217 91% 55%;
+  --cover-sky: 199 89% 48%; --cover-sky-2: 221 83% 33%;
+  --cover-rose: 340 75% 55%; --cover-rose-2: 262 52% 35%;
+  --cover-amber: 38 92% 50%; --cover-amber-2: 14 80% 38%;
+  --cover-violet: 262 70% 58%; --cover-violet-2: 230 60% 25%;
+  --cover-sea: 178 70% 38%; --cover-sea-2: 212 72% 28%;
+  --cover-forest: 152 55% 33%; --cover-forest-2: 95 40% 22%;
+  --cover-orange: 24 95% 53%; --cover-orange-2: 350 70% 40%;
+  --paper-paper: 0 0% 100%; --ink-paper: 222 30% 14%;
+  --paper-cream: 42 60% 95%; --ink-cream: 28 30% 16%;
+  --paper-sepia: 36 45% 84%; --ink-sepia: 25 40% 18%;
+  --paper-dark: 220 10% 12%; --ink-dark: 40 15% 82%;
+  --paper-midnight: 224 50% 14%; --ink-midnight: 214 40% 88%;
+}
+@layer components {
+  .lib-cover { position: relative; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 0.35rem 0.75rem 0.75rem 0.35rem; box-shadow: 0 18px 40px -18px hsl(var(--background) / 0.9), inset 4px 0 6px -2px hsl(0 0% 0% / 0.35); background: hsl(var(--muted)); }
+  .lib-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .lib-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, hsl(0 0% 100% / 0.18), transparent 28%, transparent 70%, hsl(0 0% 100% / 0.08)); pointer-events: none; }
+  .lib-cover-art { display: flex; height: 100%; flex-direction: column; justify-content: space-between; padding: 12% 10%; color: hsl(0 0% 100%); text-align: center; }
+  .lib-cover-art h4 { font-family: 'Suez One', 'Frank Ruhl Libre', serif; line-height: 1.15; text-shadow: 0 2px 10px hsl(0 0% 0% / 0.35); }
+  .lib-card { transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1); animation: libIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .lib-card:hover, .lib-card:focus-visible { transform: translateY(-6px); }
+  .lib-card:hover .lib-cover { box-shadow: 0 24px 50px -16px hsl(var(--primary) / 0.55), inset 4px 0 6px -2px hsl(0 0% 0% / 0.35); }
+  .lib-row { scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  .lib-row > * { scroll-snap-align: start; }
+  .lib-hero { background: radial-gradient(120% 140% at 85% 0%, hsl(var(--primary) / 0.35), transparent 55%), linear-gradient(135deg, hsl(var(--card)), hsl(var(--background))); }
+
+  .reader-surface { transition: background-color 400ms ease, color 400ms ease; }
+  .reader-paper { background: hsl(var(--paper-paper)); color: hsl(var(--ink-paper)); }
+  .reader-cream { background: hsl(var(--paper-cream)); color: hsl(var(--ink-cream)); }
+  .reader-sepia { background: hsl(var(--paper-sepia)); color: hsl(var(--ink-sepia)); }
+  .reader-dark { background: hsl(var(--paper-dark)); color: hsl(var(--ink-dark)); }
+  .reader-midnight { background: hsl(var(--paper-midnight)); color: hsl(var(--ink-midnight)); }
+  .book-page { position: relative; border-radius: 0.5rem; box-shadow: 0 30px 60px -30px hsl(0 0% 0% / 0.6), inset 0 0 40px hsl(0 0% 0% / 0.05); overflow: hidden; }
+  .book-page[dir="rtl"] { background-image: linear-gradient(to left, hsl(0 0% 0% / 0.10), transparent 4%); }
+  .book-page[dir="ltr"] { background-image: linear-gradient(to right, hsl(0 0% 0% / 0.10), transparent 4%); }
+  .book-text { overflow-wrap: anywhere; }
+  .book-text p { margin: 0 0 0.85em; }
+  .book-text h1, .book-text h2 { font-size: 1.45em; font-weight: 700; margin: 0.4em 0 0.6em; font-family: 'Suez One', 'Frank Ruhl Libre', serif; }
+  .book-text h3, .book-text h4 { font-size: 1.2em; font-weight: 700; margin: 0.4em 0 0.5em; }
+  .book-text blockquote { border-inline-start: 3px solid currentColor; padding-inline-start: 1em; opacity: 0.85; font-style: italic; margin: 0 0 0.85em; }
+  .book-text ul { list-style: disc; padding-inline-start: 1.4em; margin-bottom: 0.85em; }
+  .book-text ol { list-style: decimal; padding-inline-start: 1.4em; margin-bottom: 0.85em; }
+  .book-text a { text-decoration: underline; }
+  .book-text img { max-width: 100%; max-height: 22em; margin: 0.6em auto; border-radius: 0.5rem; display: block; }
+  .book-text hr.book-separator { border: 0; text-align: center; margin: 1.2em 0; }
+  .book-text hr.book-separator::after { content: "✦ ✦ ✦"; letter-spacing: 0.6em; opacity: 0.6; }
+  .book-text hr[data-page-break] { border: 0; border-top: 2px dashed hsl(var(--primary) / 0.5); margin: 1.4em 0; }
+  .book-text mark[data-hl] { border-radius: 0.2em; padding: 0 0.1em; color: inherit; cursor: pointer; }
+  .page-flip { position: absolute; inset: 0; z-index: 5; backface-visibility: hidden; transform-style: preserve-3d; pointer-events: none; }
+  .page-flip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to var(--flip-side), hsl(0 0% 0% / 0.0), hsl(0 0% 0% / 0.28)); opacity: 0; animation: flipShade 620ms ease-in-out forwards; }
+  .flip-next-rtl { transform-origin: right center; animation: flipRtl 620ms cubic-bezier(0.45, 0.05, 0.3, 1) forwards; --flip-side: left; }
+  .flip-prev-rtl { transform-origin: left center; animation: flipLtr 620ms cubic-bezier(0.45, 0.05, 0.3, 1) forwards; --flip-side: right; }
+  .flip-next-ltr { transform-origin: left center; animation: flipLtr 620ms cubic-bezier(0.45, 0.05, 0.3, 1) forwards; --flip-side: right; }
+  .flip-prev-ltr { transform-origin: right center; animation: flipRtl 620ms cubic-bezier(0.45, 0.05, 0.3, 1) forwards; --flip-side: left; }
+  .bookmark-ribbon { animation: ribbonDrop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .book-open { animation: bookOpen 560ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .editor-surface:empty::before { content: attr(data-placeholder); opacity: 0.45; }
+  .editor-surface:focus { outline: none; }
+}
+@keyframes libIn { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes flipRtl { 0% { transform: perspective(1800px) rotateY(0); } 100% { transform: perspective(1800px) rotateY(-178deg); } }
+@keyframes flipLtr { 0% { transform: perspective(1800px) rotateY(0); } 100% { transform: perspective(1800px) rotateY(178deg); } }
+@keyframes flipShade { 50% { opacity: 1; } 100% { opacity: 0.6; } }
+@keyframes ribbonDrop { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes bookOpen { from { opacity: 0; transform: perspective(1600px) rotateY(-14deg) scale(0.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .lib-card, .book-open, .bookmark-ribbon { animation: none; }
+  .lib-card:hover { transform: none; }
+  .page-flip { display: none; }
+}

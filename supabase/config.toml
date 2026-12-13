@@ -4,3 +4,5 @@ project_id = "ykcpcggqcshdgxguresr"
 verify_jwt = false
 [functions.chat-media]
 verify_jwt = false
+[functions.books-api]
+verify_jwt = false
