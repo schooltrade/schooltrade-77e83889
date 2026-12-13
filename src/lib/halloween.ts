@@ -1,3 +1,4 @@
+import { isChatMediaPlaying } from "@/lib/mediaFocus";
 // Presentation metadata for the 50 Halloween skins (IDs 101-150).
 // Purely visual: prices, tiers, ownership and expiry stay in the database.
 import { isSoundEnabled } from "@/lib/sounds";
@@ -112,7 +113,7 @@ export const markCelebrated = (k: string) => { const s = getCelebrated(); s.add(
 // Subtle synthesized sounds; respects the app's sound on/off setting.
 let ctx: AudioContext | null = null;
 export const hwSound = (kind: HwFx | "reveal") => {
-  if (!isSoundEnabled()) return;
+  if (!isSoundEnabled() || isChatMediaPlaying()) return;
   try {
     ctx = ctx || new (window.AudioContext || (window as any).webkitAudioContext)();
     const t = ctx.currentTime;

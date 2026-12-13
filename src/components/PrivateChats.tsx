@@ -1,3 +1,4 @@
+import { isChatMediaPlaying } from "@/lib/mediaFocus";
 import { participantChats } from "@/lib/chatAccess";
 import { filterContent } from "@/lib/security";
 import { MessengerPanels, type Conversation, type MessengerMessage, type VoiceState } from "@/components/MessengerPanels";
@@ -23,16 +24,20 @@ interface Group { group_id: string; name: string; avatar_emoji: string; last_mes
 interface User { code: string; name: string; is_premium: boolean }
 interface PrivateChatsProps { userCode: string; userName: string }
 
+// One reused context: creating a new AudioContext per message interrupts a playing voice message on iOS/Android.
+let notificationCtx: AudioContext | null = null;
 const playNotificationSound = () => {
+  if (isChatMediaPlaying()) return;
   try {
-    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    notificationCtx = notificationCtx || new (window.AudioContext || (window as any).webkitAudioContext)();
+    const ctx = notificationCtx;
+    if (ctx.state === "suspended") void ctx.resume();
     const osc = ctx.createOscillator(); const gain = ctx.createGain();
     osc.connect(gain); gain.connect(ctx.destination);
     osc.frequency.setValueAtTime(880, ctx.currentTime);
     osc.frequency.setValueAtTime(660, ctx.currentTime + 0.08);
     gain.gain.setValueAtTime(0.18, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-    osc.onended = () => { void ctx.close(); };
     osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.3);
   } catch { /* sound is optional */ }
 };

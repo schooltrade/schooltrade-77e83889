@@ -1,3 +1,4 @@
+import { isChatMediaPlaying } from "@/lib/mediaFocus";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -18,6 +19,7 @@ interface StreakData {
 
 // Sound effects via Web Audio
 const playStreakSound = (type: "checkin" | "warn" | "freeze" | "reset" | "tick") => {
+  if (isChatMediaPlaying()) return;
   try {
     const Ctx = (window.AudioContext || (window as any).webkitAudioContext);
     if (!Ctx) return;

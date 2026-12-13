@@ -1,4 +1,5 @@
 // Premium-exclusive sound effects - cinematic quality
+import { isChatMediaPlaying } from "@/lib/mediaFocus";
 let audioCtx: AudioContext | null = null;
 
 const getCtx = () => {
@@ -14,6 +15,7 @@ const resume = async () => {
 };
 
 const playNote = async (freq: number, dur: number, type: OscillatorType = "sine", gain = 0.12, delay = 0) => {
+  if (isChatMediaPlaying()) return;
   try {
     await resume();
     const ctx = getCtx();

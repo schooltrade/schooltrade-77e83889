@@ -10,6 +10,7 @@ import { matchesMessage, type DeleteScope } from '@/lib/messengerState';
 import { MAX_VOICE_SECONDS, durationLabel, parseChatContent, photoProblem, previewText, videoProblem } from '@/lib/chatContent';
 import { portableVoice } from '@/lib/audioRecording';
 import { shouldConsumeVoice } from '@/lib/voicePlayback';
+import { claimMediaFocus, releaseMediaFocus } from '@/lib/mediaFocus';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { STICKER_CATEGORIES, findSticker, type Sticker } from '@/lib/stickers';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -55,16 +56,21 @@ export function StickerView({ sticker, small }: { sticker: Sticker; small?: bool
   </span>;
 }
 
-function useMediaUrl(path: string, photoUrl: Props['photoUrl'], disabled = false, force = false) {
+function useMediaUrl(path: string, photoUrl: Props['photoUrl'], disabled = false, force = false, holdRef?: React.MutableRefObject<boolean>) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const urlRef = useRef<string | null>(null);
+  urlRef.current = url;
   useEffect(() => {
     let live = true;
     if (disabled) { setUrl(null); setFailed(false); return () => { live = false; }; }
+    // Never swap the source of a player that is playing: a new signed link reloads the element mid-sentence.
+    if (holdRef?.current && urlRef.current && attempt === 0 && !force) return () => { live = false; };
     setFailed(false);
     photoUrl(path, force || attempt > 0).then(u => {
       if (!live) return;
+      if (holdRef?.current && urlRef.current && attempt === 0) return;
       if (u) setUrl(u); else setFailed(true);
     });
     return () => { live = false; };
@@ -95,8 +101,10 @@ function MediaProgress({ value, max, label, onSeek, disabled = false }: { value:
 }
 
 function ChatVideo({ path, photoUrl }: { path: string; photoUrl: Props['photoUrl'] }) {
-  const { url, failed, refresh, attempt } = useMediaUrl(path, photoUrl);
+  const holdRef = useRef(false);
+  const { url, failed, refresh, attempt } = useMediaUrl(path, photoUrl, false, false, holdRef);
   const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => { const v = videoRef.current; return () => { if (v) { v.pause(); releaseMediaFocus(v); } }; }, [url]);
   const shellRef = useRef<HTMLDivElement>(null);
   const positionRef = useRef(0);
   const [playing, setPlaying] = useState(false);
@@ -129,7 +137,8 @@ function ChatVideo({ path, photoUrl }: { path: string; photoUrl: Props['photoUrl
   return <div ref={shellRef} className="video-message w-full max-w-[18rem] overflow-hidden rounded-md bg-background" dir="ltr">
     <div className="relative">
       <video ref={videoRef} src={url} playsInline preload="metadata" aria-label="סרטון שנשלח בצ׳אט" className="max-h-80 w-full cursor-pointer"
-        onClick={toggle} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
+        onClick={toggle} onPlay={e => { claimMediaFocus(e.currentTarget); holdRef.current = true; setPlaying(true); }} onPause={() => { holdRef.current = false; setPlaying(false); }} onEnded={() => { holdRef.current = false; setPlaying(false); }}
+        onVolumeChange={e => { setMuted(e.currentTarget.muted); setVolume(e.currentTarget.volume); }}
         onTimeUpdate={e => { setCurrent(e.currentTarget.currentTime); positionRef.current = e.currentTarget.currentTime; }}
         onLoadedMetadata={e => { const v = e.currentTarget; setDuration(Number.isFinite(v.duration) ? v.duration : 0); if (positionRef.current > 0 && positionRef.current < v.duration) v.currentTime = positionRef.current; setLoading(false); }}
         onCanPlay={() => setLoading(false)} onWaiting={() => setLoading(true)}
@@ -157,7 +166,8 @@ function ChatAudio({ messageId, path, seconds, once, mine, state, photoUrl, onCo
   const waitingForState = once && !mine && !state;
   const consumed = once && !mine && (localConsumed || !!state?.consumed);
   const recipientOnce = once && !mine;
-  const media = useMediaUrl(path, photoUrl, consumed || waitingForState || recipientOnce);
+  const holdRef = useRef(false);
+  const media = useMediaUrl(path, photoUrl, consumed || waitingForState || recipientOnce, false, holdRef);
   const [reservation, setReservation] = useState<{ token: string; url: string } | null>(null);
   const reservationExpiresRef = useRef(0);
   const acquiringRef = useRef(false);
@@ -174,6 +184,7 @@ function ChatAudio({ messageId, path, seconds, once, mine, state, photoUrl, onCo
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState('');
   const [consuming, setConsuming] = useState(false);
+  useEffect(() => { const a = audioRef.current; return () => { if (a) { a.pause(); releaseMediaFocus(a); } }; }, []);
   const retry = () => {
     positionRef.current = audioRef.current?.currentTime || 0; setError('');
     if (recipientOnce) {
@@ -219,7 +230,8 @@ function ChatAudio({ messageId, path, seconds, once, mine, state, photoUrl, onCo
   return <div className={`voice-message w-64 max-w-full py-1 ${once ? 'voice-once' : ''}`}>
     <div className="flex items-center gap-2" dir="ltr">
       <audio ref={audioRef} src={consumed ? undefined : url || undefined} preload="metadata" aria-label={`הודעה קולית, ${durationLabel(seconds)}`}
-        onPlay={() => setPlaying(true)} onPlaying={() => { startedRef.current = true; setPlaying(true); setLoading(false); }} onPause={() => setPlaying(false)} onEnded={finish}
+        onPlay={e => { claimMediaFocus(e.currentTarget); holdRef.current = true; setPlaying(true); }} onPlaying={() => { startedRef.current = true; setPlaying(true); setLoading(false); }} onPause={() => { holdRef.current = false; setPlaying(false); }} onEnded={() => { holdRef.current = false; void finish(); }}
+        onVolumeChange={e => setMuted(e.currentTarget.muted)} onStalled={() => { if (!audioRef.current?.paused) setLoading(true); }}
         onTimeUpdate={e => { setCurrent(e.currentTarget.currentTime); positionRef.current = e.currentTarget.currentTime; }}
         onLoadedMetadata={e => { const a = e.currentTarget; if (Number.isFinite(a.duration)) setDuration(a.duration); if (positionRef.current > 0 && positionRef.current < a.duration) a.currentTime = positionRef.current; setLoading(false); }}
         onCanPlay={() => setLoading(false)} onWaiting={() => setLoading(true)}

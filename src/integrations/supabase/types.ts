@@ -44,40 +44,215 @@ export type Database = {
           },
         ]
       }
-      books: {
+      book_reader_profiles: {
         Row: {
-          author_code: string
-          author_name: string
-          content: string
-          created_at: string
-          id: string
-          is_official: boolean
-          is_public: boolean
-          title: string
+          collections: string[]
+          reading_days: string[]
           updated_at: string
+          user_code: string
         }
         ComputedFields: never
         Insert: {
-          author_code: string
-          author_name: string
-          content: string
-          created_at?: string
-          id?: string
-          is_official?: boolean
-          is_public?: boolean
-          title: string
+          collections?: string[]
+          reading_days?: string[]
           updated_at?: string
+          user_code: string
         }
         Update: {
-          author_code?: string
-          author_name?: string
+          collections?: string[]
+          reading_days?: string[]
+          updated_at?: string
+          user_code?: string
+        }
+        Relationships: []
+      }
+      book_reader_state: {
+        Row: {
+          book_key: string
+          book_meta: NonNullable<Json>
+          bookmarks: NonNullable<Json>
+          collections: string[]
+          favorite: boolean
+          finished_at: string | null
+          highlights: NonNullable<Json>
+          last_read_at: string | null
+          pages_read: number
+          position: NonNullable<Json>
+          progress: number
+          saved: boolean
+          started_at: string | null
+          status: string
+          updated_at: string
+          user_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          book_key: string
+          book_meta?: NonNullable<Json>
+          bookmarks?: NonNullable<Json>
+          collections?: string[]
+          favorite?: boolean
+          finished_at?: string | null
+          highlights?: NonNullable<Json>
+          last_read_at?: string | null
+          pages_read?: number
+          position?: NonNullable<Json>
+          progress?: number
+          saved?: boolean
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_code: string
+        }
+        Update: {
+          book_key?: string
+          book_meta?: NonNullable<Json>
+          bookmarks?: NonNullable<Json>
+          collections?: string[]
+          favorite?: boolean
+          finished_at?: string | null
+          highlights?: NonNullable<Json>
+          last_read_at?: string | null
+          pages_read?: number
+          position?: NonNullable<Json>
+          progress?: number
+          saved?: boolean
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_code?: string
+        }
+        Relationships: []
+      }
+      book_reviews: {
+        Row: {
+          book_key: string
+          created_at: string
+          id: string
+          rating: number
+          review: string
+          user_code: string
+          user_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          book_key: string
+          created_at?: string
+          id?: string
+          rating: number
+          review?: string
+          user_code: string
+          user_name: string
+        }
+        Update: {
+          book_key?: string
+          created_at?: string
+          id?: string
+          rating?: number
+          review?: string
+          user_code?: string
+          user_name?: string
+        }
+        Relationships: []
+      }
+      book_translations: {
+        Row: {
+          book_key: string
+          chapter: number
+          content: string
+          created_at: string
+          language: string
+          segment: number
+          source_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          book_key: string
+          chapter: number
+          content: string
+          created_at?: string
+          language: string
+          segment: number
+          source_hash: string
+        }
+        Update: {
+          book_key?: string
+          chapter?: number
           content?: string
           created_at?: string
+          language?: string
+          segment?: number
+          source_hash?: string
+        }
+        Relationships: []
+      }
+      books: {
+        Row: {
+          age_group: string
+          author_code: string
+          author_name: string
+          chapters: NonNullable<Json>
+          content: string
+          cover_style: string
+          cover_url: string | null
+          created_at: string
+          description: string
+          font: string
+          genre: string
+          id: string
+          is_official: boolean
+          is_public: boolean
+          language: string
+          series: string | null
+          status: string
+          title: string
+          updated_at: string
+          word_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          age_group?: string
+          author_code: string
+          author_name: string
+          chapters?: NonNullable<Json>
+          content: string
+          cover_style?: string
+          cover_url?: string | null
+          created_at?: string
+          description?: string
+          font?: string
+          genre?: string
           id?: string
           is_official?: boolean
           is_public?: boolean
+          language?: string
+          series?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          word_count?: number
+        }
+        Update: {
+          age_group?: string
+          author_code?: string
+          author_name?: string
+          chapters?: NonNullable<Json>
+          content?: string
+          cover_style?: string
+          cover_url?: string | null
+          created_at?: string
+          description?: string
+          font?: string
+          genre?: string
+          id?: string
+          is_official?: boolean
+          is_public?: boolean
+          language?: string
+          series?: string | null
+          status?: string
           title?: string
           updated_at?: string
+          word_count?: number
         }
         Relationships: []
       }

@@ -1,6 +1,7 @@
 // Minimal UI sound system using Web Audio API
 // Generates soft, clean tones similar to iPhone/Duolingo sounds
 
+import { isChatMediaPlaying } from "@/lib/mediaFocus";
 let audioCtx: AudioContext | null = null;
 let soundEnabled = true;
 
@@ -26,7 +27,7 @@ const playTone = async (
   gainPeak = 0.15,
   fadeOut = true,
 ) => {
-  if (!soundEnabled) return;
+  if (!soundEnabled || isChatMediaPlaying()) return;
   try {
     await resume();
     const ctx = getCtx();
