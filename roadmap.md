@@ -1,5 +1,12 @@
 # Schooltrade major update
 
+## December 13 Books and chat audio update
+- [ ] Connect premium library discovery and legally distinguished catalog to the existing Books tab.
+- [ ] Add chapter reader, themes, accessible page turns and writing studio; exercise desktop/mobile flows.
+- [ ] Prevent UI/notification sounds and overlapping chat players from stealing playback focus; exercise media lifecycle.
+- [ ] Secure private shelf, notes and draft synchronization; held by user decision to keep sign-in unchanged; needs verified account ownership.
+- [ ] Exercise whole-book translation, document actual limits and clean isolated test records.
+
 ## December 13 complete premium visual redesign
 - [x] Map every existing view and shared control; preserve all routes, authentication, data, permissions, chat and game mechanics.
 - [x] Rebuild school-code, login and registration around the supplied midnight-blue reference with original cinematic artwork and responsive RTL layouts.

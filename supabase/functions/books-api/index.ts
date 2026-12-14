@@ -1,5 +1,5 @@
 // Library service: community/original books, reading state, reviews, images and translations.
-// Identity follows the app's existing internal-code login (same trust level as chat-media).
+// Private operations resolve identity from a verified JWT; a supplied account code never establishes ownership.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { streamResponse, GatewayError } from "npm:@lovable.dev/ai-gateway@0.2.1";
@@ -47,7 +47,7 @@ async function readable(key: string, code: string) {
   if (!owner && !(row.is_public && row.status === "published")) return null;
   let chapters = (Array.isArray(row.chapters) ? row.chapters : []) as BookChapter[];
   if (!chapters.length && row.content) chapters = [{ id: "c1", title: row.title, html: String(row.content).split(/\n{2,}/).map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`).join("") }];
-  return { chapters: chapters.map((c) => ({ ...c, html: sanitizeBookHtml(c.html) })), language: row.language, translatable: true, row };
+  return { chapters: chapters.map((c) => ({ ...c, html: sanitizeBookHtml(c.html) })), language: row.language, translatable: !!row.is_official || owner, row };
 }
 
 async function moderate(text: string, type: string, code: string) {
@@ -79,6 +79,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 async function translateSegment(key: string, lang: string, chapter: number, segment: number, code: string) {
   const book = await readable(key, code);
   if (!book) return fail("אין הרשאה לתרגם את הספר הזה", 403);
+  if (!book.translatable) return fail("נדרשת רשות המחבר לתרגום הספר", 403);
   const ch = book.chapters[chapter];
   if (!ch) return fail("פרק לא קיים");
   const segments = segmentChapter(ch.html);
@@ -110,21 +111,24 @@ async function translateSegment(key: string, lang: string, chapter: number, segm
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const url = new URL(req.url);
-  // Public image route for <img> tags inside books (random, unguessable file names).
-  if (req.method === "GET") {
-    const path = url.searchParams.get("img") || "";
-    if (!IMG_PATH.test(path)) return fail("not found", 404);
-    const { data } = await db.storage.from(BUCKET).download(path);
-    if (!data) return fail("not found", 404);
-    return new Response(data, { headers: { ...corsHeaders, "Content-Type": data.type || "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
-  }
+  // Private uploaded images must not become anonymously readable through a service-role proxy.
+  if (req.method === "GET") return fail("not found", 404);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("בקשה לא תקינה"); }
   const action = str(body.action, 40);
-  const code = str(body.code, 9);
-  if (!/^\d{9}$/.test(code)) return fail("יש להתחבר", 401);
-  const { data: user } = await db.from("users").select("code,name").eq("code", code).maybeSingle();
-  if (!user) return fail("יש להתחבר", 401);
+  let code = "";
+  let user: { code: string; name: string } | null = null;
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  if (token) {
+    const { data: verified } = await db.auth.getUser(token);
+    if (verified?.user) {
+      // Only a pre-existing exact ID match is accepted; never bind an account by a caller-supplied code.
+      const { data: account } = await db.from("users").select("code,name").eq("id", verified.user.id).maybeSingle();
+      if (account) { user = account; code = account.code; }
+    }
+  }
+  const publicActions = new Set(["library", "content", "reviews"]);
+  if (!publicActions.has(action) && !user) return fail("נדרש חשבון מאומת לשמירת מידע אישי. הכניסה בקוד בלבד אינה מאמתת בעלות.", 401);
   const key = str(body.bookKey, 80);
   if (key && !KEY.test(key)) return fail("ספר לא תקין");
 
@@ -165,7 +169,7 @@ Deno.serve(async (req) => {
         }
         const coverUrl = str(body.cover_url, 400);
         const row = {
-          title: title || "ספר ללא שם", author_name: str(body.author_name, 60) || user.name, description,
+          title: title || "ספר ללא שם", author_name: str(body.author_name, 60) || user!.name, description,
           genre: str(body.genre, 30) || "general", language: str(body.language, 5) || "he", age_group: str(body.age_group, 8) || "9-12",
           series: str(body.series, 80) || null, cover_url: /^https:\/\//.test(coverUrl) ? coverUrl : null, cover_style: str(body.cover_style, 30) || "midnight",
           font: str(body.font, 40) || "serif", chapters, content: text.slice(0, 200_000), word_count: countWords(text), status,
@@ -202,7 +206,8 @@ Deno.serve(async (req) => {
         const path = `${crypto.randomUUID()}.${ext}`;
         const { error } = await db.storage.from(BUCKET).upload(path, bytes, { contentType: m[1] });
         if (error) throw error;
-        return json({ url: `${URL_BASE}/functions/v1/books-api?img=${path}` });
+        const { data: signed } = await db.storage.from(BUCKET).createSignedUrl(path, 3600);
+        return json({ url: signed?.signedUrl });
       }
       case "shelf": {
         const [{ data: states }, { data: profile }] = await Promise.all([
@@ -255,7 +260,7 @@ Deno.serve(async (req) => {
         if (!key || !(rating >= 1 && rating <= 5)) return fail("בחרו דירוג בין 1 ל־5");
         const review = str(body.review, 800);
         if (review) { const blocked = await moderate(review, "book_review", code); if (blocked) return fail(blocked, 422); }
-        const { error } = await db.from("book_reviews").upsert({ book_key: key, user_code: code, user_name: user.name, rating, review }, { onConflict: "book_key,user_code" });
+        const { error } = await db.from("book_reviews").upsert({ book_key: key, user_code: code, user_name: user!.name, rating, review }, { onConflict: "book_key,user_code" });
         if (error) throw error;
         return json({ ok: true });
       }
@@ -268,6 +273,7 @@ Deno.serve(async (req) => {
         if (!LANGS[lang]) return fail("שפה לא נתמכת");
         const book = await readable(key, code);
         if (!book) return fail("אין הרשאה לתרגם את הספר הזה", 403);
+        if (!book.translatable) return fail("נדרשת רשות המחבר לתרגום הספר", 403);
         const plan = book.chapters.map((c) => segmentChapter(c.html).length);
         const { data } = await db.from("book_translations").select("chapter,segment,content").eq("book_key", key).eq("language", lang).limit(5000);
         return json({ plan, saved: data || [] });
