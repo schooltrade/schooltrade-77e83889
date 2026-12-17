@@ -1,9 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { booksApi } from "@/lib/books/api";
 import { CATALOG, type LibraryBook } from "@/lib/books/catalog";
 import { minutesFor } from "@/lib/books/format";
-import type { ShelfState } from "@/lib/books/progress";
+import { applyShelfPatch, emptyShelf, type ShelfData, type ShelfState } from "@/lib/books/progress";
 
 export interface DbBookMeta {
   id: string; title: string; author_name: string; description: string; genre: string; language: string; age_group: string;
@@ -16,7 +16,7 @@ export const fromDb = (b: DbBookMeta): LibraryBook => ({
   key: `db:${b.id}`, title: b.title, author: b.author_name, description: b.description || "", genres: [b.genre || "general"],
   language: b.language || "he", ages: b.age_group || "9-12", series: b.series || undefined, availability: "full",
   source: b.is_official ? "original" : "community", coverUrl: b.cover_url || undefined, coverStyle: b.cover_style,
-  minutes: b.word_count ? minutesFor(b.word_count) : undefined, createdAt: b.created_at, isPublic: b.is_public, status: b.status, translatable: true,
+  minutes: b.word_count ? minutesFor(b.word_count) : undefined, createdAt: b.created_at, isPublic: b.is_public, status: b.status, translatable: b.is_official || !!b.mine, mine: !!b.mine,
 });
 
 export function useLibrary(code: string) {
@@ -29,26 +29,23 @@ export function useLibrary(code: string) {
   return { books, stats: q.data?.stats || {}, isLoading: q.isLoading, error: q.error as Error | null, refetch: q.refetch };
 }
 
+const loadShelf = (key: string): ShelfData => {
+  try { const d = JSON.parse(localStorage.getItem(key) || "null"); if (d && Array.isArray(d.states)) return { states: d.states, days: d.days || [], collections: d.collections || [] }; } catch { /* unreadable shelf starts empty */ }
+  return emptyShelf();
+};
+
+/** The reader's shelf, positions, bookmarks and notes. Kept on this device only (sign-in is unchanged, so nothing private is sent to the server). */
 export function useShelf(code: string) {
-  const client = useQueryClient();
-  const key = useMemo(() => ["books", "shelf", code], [code]);
-  const q = useQuery({
-    queryKey: key,
-    queryFn: () => booksApi<{ states: ShelfState[]; profile: { collections: string[]; reading_days: string[] } }>(code, "shelf"),
-    staleTime: 30_000,
-  });
-  const byKey = useMemo(() => Object.fromEntries((q.data?.states || []).map((s) => [s.book_key, s])) as Record<string, ShelfState>, [q.data]);
-  /** Save part of one book's reading state and merge the server's answer into the shelf. */
-  const saveState = useCallback(async (bookKey: string, patch: Record<string, unknown>) => {
-    const { state } = await booksApi<{ state: ShelfState }>(code, "saveState", { bookKey, patch });
-    client.setQueryData(key, (old: typeof q.data) => old ? { ...old, states: [state, ...old.states.filter((s) => s.book_key !== bookKey)] } : old);
-    return state;
-  }, [client, code, key]);
-  const saveCollections = useCallback(async (collections: string[]) => {
-    await booksApi(code, "saveProfile", { collections });
-    client.setQueryData(key, (old: typeof q.data) => old ? { ...old, profile: { ...old.profile, collections } } : old);
-  }, [client, code, key]);
-  return { states: q.data?.states || [], profile: q.data?.profile || { collections: [], reading_days: [] }, byKey, isLoading: q.isLoading, error: q.error as Error | null, saveState, saveCollections, refetch: q.refetch };
+  const storageKey = `books_shelf_v1_${code}`;
+  const [data, setData] = useState<ShelfData>(() => loadShelf(storageKey));
+  useEffect(() => { setData(loadShelf(storageKey)); }, [storageKey]);
+  const commit = useCallback((change: (old: ShelfData) => ShelfData) => {
+    setData((old) => { const next = change(old); try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* storage full: keep in memory */ } return next; });
+  }, [storageKey]);
+  const saveState = useCallback((bookKey: string, patch: Record<string, unknown>) => commit((old) => applyShelfPatch(old, bookKey, patch, new Date().toISOString())), [commit]);
+  const saveCollections = useCallback((collections: string[]) => commit((old) => ({ ...old, collections })), [commit]);
+  const byKey = useMemo(() => Object.fromEntries(data.states.map((s) => [s.book_key, s])) as Record<string, ShelfState>, [data]);
+  return { states: data.states, days: data.days, collections: data.collections, byKey, saveState, saveCollections };
 }
 
 export const metaFor = (b: LibraryBook) => ({ title: b.title, author: b.author, genres: b.genres, coverUrl: b.coverUrl, coverStyle: b.coverStyle });

@@ -29,6 +29,7 @@ export interface LibraryBook {
   isPublic?: boolean;
   status?: "draft" | "published";
   translatable: boolean;
+  mine?: boolean;
 }
 
 export const GENRES: { id: string; label: string }[] = [

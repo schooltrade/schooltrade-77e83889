@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { favoriteGenres, readingStats, readingStreak, type ShelfState } from "./progress";
+import { applyShelfPatch, emptyShelf, favoriteGenres, readingStats, readingStreak, type ShelfState } from "./progress";
 import { paginate, pageForPosition } from "./format";
 
 const s = (p: Partial<ShelfState>): ShelfState => ({ book_key: "k", status: "none", favorite: false, saved: false, collections: [], position: {}, bookmarks: [], highlights: [], pages_read: 0, progress: 0, book_meta: {}, ...p });
@@ -39,5 +39,26 @@ describe("book pages", () => {
       expect(p.firstBlock).toBeLessThanOrEqual(7);
       expect(p.html).toContain("7</p>");
     }
+  });
+});
+
+describe("personal shelf", () => {
+  test("turning a page starts the book, counts the day once and never lowers pages read", () => {
+    let d = applyShelfPatch(emptyShelf(), "pg:11", { position: { chapter: 0, block: 3 }, pagesRead: 5 }, "2026-12-14T08:00:00Z");
+    d = applyShelfPatch(d, "pg:11", { position: { chapter: 0, block: 1 }, pagesRead: 2 }, "2026-12-14T09:00:00Z");
+    expect(d.states[0].status).toBe("reading");
+    expect(d.states[0].pages_read).toBe(5);
+    expect(d.days).toEqual(["2026-12-14"]);
+  });
+  test("finishing keeps the book finished at 100% while re-reading", () => {
+    let d = applyShelfPatch(emptyShelf(), "k", { status: "finished" }, "2026-12-14T08:00:00Z");
+    d = applyShelfPatch(d, "k", { position: { chapter: 0, block: 0 }, progress: 0.1 }, "2026-12-15T08:00:00Z");
+    expect(d.states[0].status).toBe("finished");
+    expect(d.states[0].progress).toBe(1);
+  });
+  test("a want-to-read mark does not count as reading", () => {
+    const d = applyShelfPatch(emptyShelf(), "k", { status: "want" }, "2026-12-14T08:00:00Z");
+    expect(d.states[0].status).toBe("want");
+    expect(d.days).toEqual([]);
   });
 });

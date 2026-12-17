@@ -46,3 +46,33 @@ export function favoriteGenres(states: ShelfState[]): string[] {
   for (const s of states) if (s.status === "finished" || s.favorite) for (const g of s.book_meta?.genres || []) count[g] = (count[g] || 0) + (s.favorite ? 2 : 1);
   return Object.entries(count).sort((a, b) => b[1] - a[1]).map(([g]) => g);
 }
+
+export interface ShelfData { states: ShelfState[]; days: string[]; collections: string[] }
+export const emptyShelf = (): ShelfData => ({ states: [], days: [], collections: [] });
+
+/** Merge a change into one book's reading state. Reading a page marks the book as being read and counts the day. */
+export function applyShelfPatch(data: ShelfData, bookKey: string, patch: Record<string, any>, now: string): ShelfData {
+  const prev: ShelfState = data.states.find((s) => s.book_key === bookKey) || { book_key: bookKey, status: "none", favorite: false, saved: false, collections: [], position: {}, bookmarks: [], highlights: [], pages_read: 0, progress: 0, book_meta: {} };
+  const next: ShelfState = { ...prev, updated_at: now };
+  if (["none", "reading", "finished", "want"].includes(patch.status)) {
+    next.status = patch.status;
+    if (patch.status === "finished" && prev.status !== "finished") { next.finished_at = now; next.progress = 1; }
+    if (patch.status === "reading" && !prev.started_at) next.started_at = now;
+  }
+  if (typeof patch.favorite === "boolean") next.favorite = patch.favorite;
+  if (typeof patch.saved === "boolean") next.saved = patch.saved;
+  if (Array.isArray(patch.collections)) next.collections = patch.collections;
+  if (Array.isArray(patch.bookmarks)) next.bookmarks = patch.bookmarks;
+  if (Array.isArray(patch.highlights)) next.highlights = patch.highlights;
+  if (typeof patch.progress === "number" && next.status !== "finished") next.progress = Math.max(0, Math.min(1, patch.progress));
+  if (typeof patch.pagesRead === "number") next.pages_read = Math.max(prev.pages_read || 0, Math.floor(patch.pagesRead));
+  if (patch.bookMeta) next.book_meta = patch.bookMeta;
+  let days = data.days;
+  if (patch.position) {
+    next.position = patch.position; next.last_read_at = now; next.started_at = prev.started_at || now;
+    if (!patch.status && (prev.status === "none" || prev.status === "want")) next.status = "reading";
+    const day = now.slice(0, 10);
+    if (!days.includes(day)) days = [...days, day].sort().slice(-400);
+  }
+  return { ...data, days, states: [next, ...data.states.filter((s) => s.book_key !== bookKey)] };
+}

@@ -1,5 +1,6 @@
 // Library service: community/original books, reading state, reviews, images and translations.
-// Private operations resolve identity from a verified JWT; a supplied account code never establishes ownership.
+// Identity is the app's existing code login (same trust level as chat-media), by the owner's decision to keep sign-in unchanged.
+// Private notes, reading state and cloud drafts are therefore NOT served here: they stay on the reader's device.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { streamResponse, GatewayError } from "npm:@lovable.dev/ai-gateway@0.2.1";
@@ -70,7 +71,7 @@ async function popularity() {
   const stats: Record<string, { readers: number; finished: number; ratingSum: number; ratings: number }> = {};
   const s = (k: string) => (stats[k] ||= { readers: 0, finished: 0, ratingSum: 0, ratings: 0 });
   for (const r of data || []) { if (r.status !== "none" && r.status !== "want") s(r.book_key).readers++; if (r.status === "finished") s(r.book_key).finished++; }
-  for (const r of reviews || []) { s(r.book_key).ratingSum += r.rating; s(r.book_key).ratings++; }
+  for (const r of reviews || []) { s(r.book_key).ratingSum += r.rating; s(r.book_key).ratings++; s(r.book_key).readers++; }
   return Object.fromEntries(Object.entries(stats).map(([k, v]) => [k, { readers: v.readers, finished: v.finished, rating: v.ratings ? Math.round((v.ratingSum / v.ratings) * 10) / 10 : null, ratings: v.ratings }]));
 }
 
@@ -111,24 +112,28 @@ async function translateSegment(key: string, lang: string, chapter: number, segm
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const url = new URL(req.url);
-  // Private uploaded images must not become anonymously readable through a service-role proxy.
-  if (req.method === "GET") return fail("not found", 404);
+  // Images placed in books are shown to every reader; file names are random and unguessable.
+  if (req.method === "GET") {
+    const path = url.searchParams.get("img") || "";
+    if (!IMG_PATH.test(path)) return fail("not found", 404);
+    const { data } = await db.storage.from(BUCKET).download(path);
+    if (!data) return fail("not found", 404);
+    return new Response(data, { headers: { ...corsHeaders, "Content-Type": data.type || "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
+  }
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("בקשה לא תקינה"); }
   const action = str(body.action, 40);
   let code = "";
   let user: { code: string; name: string } | null = null;
-  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-  if (token) {
-    const { data: verified } = await db.auth.getUser(token);
-    if (verified?.user) {
-      // Only a pre-existing exact ID match is accepted; never bind an account by a caller-supplied code.
-      const { data: account } = await db.from("users").select("code,name").eq("id", verified.user.id).maybeSingle();
-      if (account) { user = account; code = account.code; }
-    }
+  const rawCode = str(body.code, 9);
+  if (/^\d{9}$/.test(rawCode)) {
+    const { data: account } = await db.from("users").select("code,name").eq("code", rawCode).maybeSingle();
+    if (account) { user = account; code = account.code; }
   }
   const publicActions = new Set(["library", "content", "reviews"]);
-  if (!publicActions.has(action) && !user) return fail("נדרש חשבון מאומת לשמירת מידע אישי. הכניסה בקוד בלבד אינה מאמתת בעלות.", 401);
+  const held = new Set(["shelf", "saveState", "saveProfile"]);
+  if (held.has(action) || (action === "saveBook" && body.status !== "published")) return fail("שמירה פרטית בענן אינה פעילה. המידע נשמר במכשיר הזה.", 403);
+  if (!publicActions.has(action) && !user) return fail("יש להתחבר", 401);
   const key = str(body.bookKey, 80);
   if (key && !KEY.test(key)) return fail("ספר לא תקין");
 
@@ -206,8 +211,7 @@ Deno.serve(async (req) => {
         const path = `${crypto.randomUUID()}.${ext}`;
         const { error } = await db.storage.from(BUCKET).upload(path, bytes, { contentType: m[1] });
         if (error) throw error;
-        const { data: signed } = await db.storage.from(BUCKET).createSignedUrl(path, 3600);
-        return json({ url: signed?.signedUrl });
+        return json({ url: `${URL_BASE}/functions/v1/books-api?img=${path}` });
       }
       case "shelf": {
         const [{ data: states }, { data: profile }] = await Promise.all([
