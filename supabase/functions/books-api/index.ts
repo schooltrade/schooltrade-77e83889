@@ -185,6 +185,7 @@ Deno.serve(async (req) => {
           const { data, error } = await db.from("books").update(row).eq("id", id).eq("author_code", code).select("id,updated_at").maybeSingle();
           if (error) throw error;
           if (!data) return fail("הספר לא נמצא", 404);
+          await db.from("book_translations").delete().eq("book_key", `db:${id}`);
           return json(data);
         }
         const { data, error } = await db.from("books").insert({ ...row, author_code: code, is_official: false }).select("id,updated_at").single();
