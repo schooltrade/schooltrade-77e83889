@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Languages, List, Loader2, Maximize, PartyPopper, RotateCcw, Search, Settings2, Trash2, X } from "lucide-react";
+import { ArrowRight, BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Highlighter, Languages, List, Loader2, Maximize, PartyPopper, RotateCcw, Search, Settings2, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { booksApi } from "@/lib/books/api";
@@ -143,7 +143,7 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefs.animate && !reduce && Math.abs(n - page) === 1) { setFlip({ page, way: `flip-${n > page ? "next" : "prev"}-${dir}` }); setTimeout(() => alive.current && setFlip(null), 700); }
     setSelected(""); setPage(n);
-    shell.current?.scrollTo?.({ top: 0 });
+    if ((shell.current?.getBoundingClientRect().top ?? 0) < 0) shell.current?.scrollIntoView({ block: "start" });
   }, [flip, pages.length, page, prefs.animate, dir]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -199,14 +199,14 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
   const toggle = (p: typeof panel) => setPanel((old) => old === p ? "" : p);
   const last = pages.length > 0 && page === pages.length - 1;
 
-  return <div ref={shell} className="book-open max-h-screen space-y-4 overflow-y-auto bg-background p-2 sm:p-4" dir="rtl">
+  return <div ref={shell} className="book-open space-y-4 bg-background p-2 sm:p-4 [&:fullscreen]:overflow-y-auto" dir="rtl">
     <header className="surface-panel flex flex-wrap items-center justify-between gap-2 p-3">
       <Button variant="ghost" onClick={onClose} className="gap-2"><ArrowRight className="h-4 w-4" />{previewChapters ? "חזרה לעריכה" : "לספרייה"}</Button>
       <div className="min-w-0 flex-1 text-center"><h2 className="truncate text-base font-bold">{book.title}</h2><p className="text-xs text-muted-foreground">{book.author}{translating && ` · תרגום ל${languageLabel(tr!.lang)}`}</p></div>
       <div className="flex gap-1">
         {onSave && !previewChapters && <Button variant="ghost" size="icon" aria-label={hereMark ? "הסרת סימנייה" : "הוספת סימנייה"} aria-pressed={!!hereMark} onClick={toggleBookmark}>{hereMark ? <BookmarkCheck className="text-primary" /> : <Bookmark />}</Button>}
         <Button variant="ghost" size="icon" aria-label="תוכן עניינים וחיפוש" onClick={() => toggle("toc")}><List /></Button>
-        {onSave && !previewChapters && <Button variant="ghost" size="icon" aria-label="סימניות והדגשות" onClick={() => toggle("marks")}><Search className="hidden" /><BookOpen /></Button>}
+        {onSave && !previewChapters && <Button variant="ghost" size="icon" aria-label="סימניות והדגשות" onClick={() => toggle("marks")}><Highlighter /></Button>}
         {book.translatable && !previewChapters && <Button variant="ghost" size="icon" aria-label="תרגום הספר" onClick={() => toggle("translate")}><Languages /></Button>}
         <Button variant="ghost" size="icon" aria-label="הגדרות קריאה" onClick={() => toggle("settings")}><Settings2 /></Button>
         <Button variant="ghost" size="icon" aria-label="מסך מלא לקריאה" onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void shell.current?.requestFullscreen?.().catch(() => {}); }}><Maximize /></Button>
