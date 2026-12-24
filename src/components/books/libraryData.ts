@@ -29,23 +29,9 @@ export function useLibrary(code: string) {
   return { books, stats: q.data?.stats || {}, isLoading: q.isLoading, error: q.error as Error | null, refetch: q.refetch };
 }
 
-const loadShelf = (key: string): ShelfData => {
-  try { const d = JSON.parse(localStorage.getItem(key) || "null"); if (d && Array.isArray(d.states)) return { states: d.states, days: d.days || [], collections: d.collections || [] }; } catch { /* unreadable shelf starts empty */ }
-  return emptyShelf();
-};
-
-/** The reader's shelf, positions, bookmarks and notes. Kept on this device only (sign-in is unchanged, so nothing private is sent to the server). */
-export function useShelf(code: string) {
-  const storageKey = `books_shelf_v1_${code}`;
-  const [data, setData] = useState<ShelfData>(() => loadShelf(storageKey));
-  useEffect(() => { setData(loadShelf(storageKey)); }, [storageKey]);
-  const commit = useCallback((change: (old: ShelfData) => ShelfData) => {
-    setData((old) => { const next = change(old); try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* storage full: keep in memory */ } return next; });
-  }, [storageKey]);
-  const saveState = useCallback((bookKey: string, patch: Record<string, unknown>) => commit((old) => applyShelfPatch(old, bookKey, patch, new Date().toISOString())), [commit]);
-  const saveCollections = useCallback((collections: string[]) => commit((old) => ({ ...old, collections })), [commit]);
-  const byKey = useMemo(() => Object.fromEntries(data.states.map((s) => [s.book_key, s])) as Record<string, ShelfState>, [data]);
-  return { states: data.states, days: data.days, collections: data.collections, byKey, saveState, saveCollections };
+// Private synchronization is deliberately held while Schooltrade keeps code-only sign-in.
+export function useShelf(_code: string) {
+  return { states: [] as ShelfState[], days: [] as string[], collections: [] as string[], byKey: {} as Record<string, ShelfState> };
 }
 
 export const metaFor = (b: LibraryBook) => ({ title: b.title, author: b.author, genres: b.genres, coverUrl: b.coverUrl, coverStyle: b.coverStyle });

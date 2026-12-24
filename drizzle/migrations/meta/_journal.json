@@ -92,6 +92,13 @@
       "when": 1797189456337,
       "tag": "0012_books_library_upgrade",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798143426707,
+      "tag": "0013_public_book_image_reference",
+      "breakpoints": true
     }
   ]
 }

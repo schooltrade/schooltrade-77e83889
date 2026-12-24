@@ -1,0 +1,3 @@
+CREATE OR REPLACE FUNCTION public.book_public_image_used(_path text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$ SELECT EXISTS (SELECT 1 FROM public.books WHERE is_public AND status = 'published' AND (cover_url LIKE '%' || 'books-api?img=' || _path OR chapters::text LIKE '%' || 'books-api?img=' || _path || '%')) $$;
+REVOKE ALL ON FUNCTION public.book_public_image_used(text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.book_public_image_used(text) TO service_role;

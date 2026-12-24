@@ -112,28 +112,22 @@ async function translateSegment(key: string, lang: string, chapter: number, segm
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const url = new URL(req.url);
-  // Images placed in books are shown to every reader; file names are random and unguessable.
-  if (req.method === "GET") {
-    const path = url.searchParams.get("img") || "";
-    if (!IMG_PATH.test(path)) return fail("not found", 404);
-    const { data } = await db.storage.from(BUCKET).download(path);
-    if (!data) return fail("not found", 404);
-    return new Response(data, { headers: { ...corsHeaders, "Content-Type": data.type || "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" } });
-  }
+  if (req.method === "GET") return fail("not found", 404);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return fail("בקשה לא תקינה"); }
   const action = str(body.action, 40);
   let code = "";
   let user: { code: string; name: string } | null = null;
-  const rawCode = str(body.code, 9);
-  if (/^\d{9}$/.test(rawCode)) {
-    const { data: account } = await db.from("users").select("code,name").eq("code", rawCode).maybeSingle();
-    if (account) { user = account; code = account.code; }
+  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  if (token) {
+    const { data: verified } = await db.auth.getUser(token);
+    if (verified?.user) {
+      const { data: account } = await db.from("users").select("code,name").eq("id", verified.user.id).maybeSingle();
+      if (account) { user = account; code = account.code; }
+    }
   }
   const publicActions = new Set(["library", "content", "reviews"]);
-  const held = new Set(["shelf", "saveState", "saveProfile"]);
-  if (held.has(action) || (action === "saveBook" && body.status !== "published")) return fail("שמירה פרטית בענן אינה פעילה. המידע נשמר במכשיר הזה.", 403);
-  if (!publicActions.has(action) && !user) return fail("יש להתחבר", 401);
+  if (!publicActions.has(action) && !user) return fail("נדרש חשבון מאומת לשמירת מידע אישי. הכניסה בקוד בלבד אינה מאמתת בעלות.", 401);
   const key = str(body.bookKey, 80);
   if (key && !KEY.test(key)) return fail("ספר לא תקין");
 
@@ -212,7 +206,8 @@ Deno.serve(async (req) => {
         const path = `${crypto.randomUUID()}.${ext}`;
         const { error } = await db.storage.from(BUCKET).upload(path, bytes, { contentType: m[1] });
         if (error) throw error;
-        return json({ url: `${URL_BASE}/functions/v1/books-api?img=${path}` });
+        const { data: signed } = await db.storage.from(BUCKET).createSignedUrl(path, 3600);
+        return json({ url: signed?.signedUrl });
       }
       case "shelf": {
         const [{ data: states }, { data: profile }] = await Promise.all([

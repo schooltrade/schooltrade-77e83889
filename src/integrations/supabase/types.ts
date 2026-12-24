@@ -1346,6 +1346,7 @@ export type Database = {
         Args: { _amount: number; _code: string }
         Returns: undefined
       }
+      book_public_image_used: { Args: { _path: string }; Returns: boolean }
       chat_delete_for_everyone: {
         Args: { _code: string; _convo: string; _message: string }
         Returns: Json
