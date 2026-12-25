@@ -1,6 +1,7 @@
 // Library service: community/original books, reading state, reviews, images and translations.
-// Identity is the app's existing code login (same trust level as chat-media), by the owner's decision to keep sign-in unchanged.
-// Private notes, reading state and cloud drafts are therefore NOT served here: they stay on the reader's device.
+// Public reading is anonymous; personal operations require an existing verified account ID.
+// The owner chose unchanged code sign-in, so personal features stay on hold.
+import { z } from "npm:zod@3.25.76";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { streamResponse, GatewayError } from "npm:@lovable.dev/ai-gateway@0.2.1";
@@ -112,9 +113,21 @@ async function translateSegment(key: string, lang: string, chapter: number, segm
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const url = new URL(req.url);
-  if (req.method === "GET") return fail("not found", 404);
+  if (req.method === "GET") {
+    const path = url.searchParams.get("img") || "";
+    if (!IMG_PATH.test(path)) return fail("not found", 404);
+    const { data: isPublic } = await db.rpc("book_public_image_used", { _path: path });
+    if (!isPublic) return fail("not found", 404);
+    const { data } = await db.storage.from(BUCKET).download(path);
+    if (!data) return fail("not found", 404);
+    return new Response(data, { headers: { ...corsHeaders, "Content-Type": data.type || "image/jpeg", "Cache-Control": "private, max-age=60", "X-Content-Type-Options": "nosniff" } });
+  }
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return fail("בקשה לא תקינה"); }
+  try {
+    const parsed = z.object({ action: z.string().min(1).max(40), bookKey: z.string().max(80).optional(), code: z.string().max(9).optional() }).passthrough().safeParse(await req.json());
+    if (!parsed.success) return fail("בקשה לא תקינה");
+    body = parsed.data;
+  } catch { return fail("בקשה לא תקינה"); }
   const action = str(body.action, 40);
   let code = "";
   let user: { code: string; name: string } | null = null;
@@ -206,8 +219,7 @@ Deno.serve(async (req) => {
         const path = `${crypto.randomUUID()}.${ext}`;
         const { error } = await db.storage.from(BUCKET).upload(path, bytes, { contentType: m[1] });
         if (error) throw error;
-        const { data: signed } = await db.storage.from(BUCKET).createSignedUrl(path, 3600);
-        return json({ url: signed?.signedUrl });
+        return json({ url: `${URL_BASE}/functions/v1/books-api?img=${path}` });
       }
       case "shelf": {
         const [{ data: states }, { data: profile }] = await Promise.all([
