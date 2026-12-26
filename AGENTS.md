@@ -7,3 +7,7 @@
 - Open chats use one cleaned-up data-free broadcast channel and targeted participant-checked reads; never toggle initial loading during updates, so media players and composer stay mounted.
 - Listen-once recipient URLs require an atomic backend reservation; completion carries its token, and normal voice never reserves. This serializes concurrent devices without consuming failed starts.
 - Crypto Game progress lives only in `crypto_game_states`, keyed by `users.id` resolved server-side from the signed-in account in the `crypto-game` function; the browser never stores or uploads progress. One source of truth across devices.
+
+- Extend the existing Books tab with modules under src/components/books and shared pure book helpers under supabase/functions/_shared; keep catalog-only titles distinct from readable text to avoid unauthorized copies.
+- Library private reads and writes resolve a verified account ID server-side, never a supplied code; keep these features on hold while code-only sign-in remains unchanged.
+- Chat media focus lives in mediaFocus; optional UI sounds must check it before creating audio contexts, so playback keeps focus.
