@@ -23,7 +23,7 @@ export const GameWithLeaderboard = ({ gameKey, userCode, title, children }: Prop
           {children}
         </TabsContent>
         <TabsContent value="board" className="mt-4 animate-fade-in">
-          <Leaderboard gameKey={gameKey} currentUserCode={userCode} />
+          <Leaderboard gameKey={gameKey} />
         </TabsContent>
       </Tabs>
     </div>

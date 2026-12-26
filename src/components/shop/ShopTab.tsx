@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { withSession } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,14 +64,14 @@ export const ShopTab = ({ userCode }: Props) => {
 
   const loadMine = useCallback(async () => {
     const [{ data }, { data: bal }] = await Promise.all([
-      supabase.rpc("shop_my_skins", { _user_code: userCode }),
-      supabase.rpc("shop_balance", { _user_code: userCode }),
+      withSession(supabase.rpc("shop_my_skins", { _user_code: userCode })),
+      withSession(supabase.rpc("shop_balance", { _user_code: userCode })),
     ]);
     setMine((data as Mine[]) || []);
     setBalance(String(bal ?? "0"));
   }, [userCode]);
   const loadOffers = useCallback(async () => {
-    const { data } = await supabase.rpc("shop_offers", { _user_code: userCode });
+    const { data } = await withSession(supabase.rpc("shop_offers", { _user_code: userCode }));
     setOffers((data as Offer[]) || []);
   }, [userCode]);
 
@@ -96,7 +97,7 @@ export const ShopTab = ({ userCode }: Props) => {
   };
 
   const equip = async (m: Mine | null) => {
-    const ok = await run(m ? m.user_skin_id : "unequip", () => supabase.rpc("shop_equip", { _user_code: userCode, _user_skin_id: m ? m.user_skin_id : (null as any) }), m ? "הסקין הוגדר כאווטאר" : "האווטאר הוסר");
+    const ok = await run(m ? m.user_skin_id : "unequip", () => withSession(supabase.rpc("shop_equip", { _user_code: userCode, _user_skin_id: m ? m.user_skin_id : (null as any) })), m ? "הסקין הוגדר כאווטאר" : "האווטאר הוסר");
     if (ok) window.dispatchEvent(new Event("skin-equipped"));
   };
 
@@ -113,7 +114,7 @@ export const ShopTab = ({ userCode }: Props) => {
     const price = sellPrice.replace(/[^\d]/g, "").replace(/^0+/, "");
     if (!sellId) return toast.error("בחר סקין למכירה");
     if (!price || toBig(price) <= 0n) return toast.error("הזן מחיר תקין");
-    const ok = await run("sell", () => supabase.rpc("shop_create_offer", { _user_code: userCode, _user_skin_id: sellId, _price: price as any, _comment: sellComment.trim().slice(0, 300) }), "ההצעה פורסמה");
+    const ok = await run("sell", () => withSession(supabase.rpc("shop_create_offer", { _user_code: userCode, _user_skin_id: sellId, _price: price as any, _comment: sellComment.trim().slice(0, 300) })), "ההצעה פורסמה");
     if (ok) { setSellId(""); setSellPrice(""); setSellComment(""); loadOffers(); }
   };
 
@@ -170,7 +171,7 @@ export const ShopTab = ({ userCode }: Props) => {
                     <p className="mt-1 text-xs tabular-nums text-muted-foreground">🪙 {formatKeif(s.price)}</p>
                     <Button size="sm" className="mt-2 h-9 w-full rounded-xl" variant={owned ? "outline" : "default"}
                       disabled={owned || busy === `b${s.id}`}
-                      onClick={() => run(`b${s.id}`, () => supabase.rpc("shop_buy_catalog", { _user_code: userCode, _skin_id: s.id }), `רכשת את ${s.name}`)}>
+                      onClick={() => run(`b${s.id}`, () => withSession(supabase.rpc("shop_buy_catalog", { _user_code: userCode, _skin_id: s.id })), `רכשת את ${s.name}`)}>
                       {owned ? "בבעלותך" : busy === `b${s.id}` ? "רוכש..." : "קנה"}
                     </Button>
                   </SkinCard>
@@ -182,7 +183,7 @@ export const ShopTab = ({ userCode }: Props) => {
 
         {sub === "halloween" && (
           <HalloweenShop skins={halloween} mine={mine} hwOpen={hwOpen} hwDaysLeft={hwDaysLeft} busy={busy}
-            onBuy={(s) => run(`b${s.id}`, () => supabase.rpc("shop_buy_catalog", { _user_code: userCode, _skin_id: s.id }), `רכשת את ${s.name}`)}
+            onBuy={(s) => run(`b${s.id}`, () => withSession(supabase.rpc("shop_buy_catalog", { _user_code: userCode, _skin_id: s.id })), `רכשת את ${s.name}`)}
             onEquip={(m) => equip(m as Mine)} />
         )}
 
@@ -275,10 +276,10 @@ export const ShopTab = ({ userCode }: Props) => {
                         <span className="text-sm font-semibold tabular-nums">🪙 {formatKeif(o.price)}</span>
                         {o.is_mine ? (
                           <Button size="sm" variant="outline" className="h-9 rounded-xl" disabled={busy === o.offer_id}
-                            onClick={async () => { if (await run(o.offer_id, () => supabase.rpc("shop_cancel_offer", { _user_code: userCode, _offer_id: o.offer_id }), "ההצעה בוטלה")) loadOffers(); }}>בטל</Button>
+                            onClick={async () => { if (await run(o.offer_id, () => withSession(supabase.rpc("shop_cancel_offer", { _user_code: userCode, _offer_id: o.offer_id })), "ההצעה בוטלה")) loadOffers(); }}>בטל</Button>
                         ) : (
                           <Button size="sm" className="h-9 rounded-xl" disabled={busy === o.offer_id || ownedIds.has(o.skin_id)}
-                            onClick={async () => { if (await run(o.offer_id, () => supabase.rpc("shop_buy_offer", { _user_code: userCode, _offer_id: o.offer_id }), `רכשת את ${s.name}`)) loadOffers(); }}>
+                            onClick={async () => { if (await run(o.offer_id, () => withSession(supabase.rpc("shop_buy_offer", { _user_code: userCode, _offer_id: o.offer_id })), `רכשת את ${s.name}`)) loadOffers(); }}>
                             {ownedIds.has(o.skin_id) ? "בבעלותך" : "קנה"}
                           </Button>
                         )}

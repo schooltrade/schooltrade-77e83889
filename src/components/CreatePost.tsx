@@ -1,5 +1,7 @@
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { withSession } from "@/lib/session";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,11 +13,10 @@ import { filterContent } from "@/lib/security";
 
 interface CreatePostProps {
   userCode: string;
-  userName: string;
   onSuccess: () => void;
 }
 
-const CreatePost = ({ userCode, userName, onSuccess }: CreatePostProps) => {
+const CreatePost = ({ userCode, onSuccess }: CreatePostProps) => {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
@@ -197,10 +198,8 @@ const safeDescription = check.processedContent ?? description.trim();
       setUploadProgress(80);
 
       // Create post
-      const { error: postError } = await supabase.from("posts").insert({
+      const { error: postError } = await withSession(supabase.from("posts").insert({
         id: postId,
-        owner_code: userCode,
-        owner_name: userName,
         description: safeDescription,
         price: price.trim(),
         photo_path: fileName,
@@ -209,7 +208,7 @@ const safeDescription = check.processedContent ?? description.trim();
         original_price: postingMode === "auction" ? price.trim() : null,
         current_bid_price: postingMode === "auction" ? 0 : 0,
         auction_active: postingMode === "auction",
-      });
+      } as TablesInsert<"posts">));
 
       if (postError) throw postError;
 

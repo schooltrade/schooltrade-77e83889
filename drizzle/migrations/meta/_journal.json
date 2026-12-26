@@ -99,6 +99,27 @@
       "when": 1798143426707,
       "tag": "0013_public_book_image_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798270952701,
+      "tag": "0014_app_sessions_groundwork",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798271129884,
+      "tag": "0015_bind_actions_to_session",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798271376456,
+      "tag": "0016_posts_require_session",
+      "breakpoints": true
     }
   ]
 }

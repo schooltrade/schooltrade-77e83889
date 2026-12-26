@@ -1,3 +1,4 @@
+import { useAccount } from "@/lib/session";
 import Decimal from "decimal.js";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -36,8 +37,6 @@ import {
 
 Decimal.set({ precision: 120, rounding: Decimal.ROUND_HALF_UP });
 
-// Creator codes with higher spike chance
-const CREATOR_CODES = ["426671703","670194978"];
 
 // Special bonus codes - users who get $10 million bonus
 const SOUND_ENABLED_KEY = "crypto-sound-enabled";
@@ -393,7 +392,7 @@ export const CryptoGame = ({ userCode }: CryptoGameProps) => {
     localStorage.setItem(SOUND_ENABLED_KEY, soundEnabled.toString());
   }, [soundEnabled]);
 
-  const isCreator = userCode && CREATOR_CODES.includes(userCode);
+  const isCreator = !!useAccount()?.isCryptoCreator;
 
   // Check if major event is active
   const isEventActive = useMemo(() => {

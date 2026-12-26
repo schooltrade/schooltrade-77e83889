@@ -1,6 +1,7 @@
 import { isChatMediaPlaying } from "@/lib/mediaFocus";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { withSession } from "@/lib/session";
 import { toast } from "sonner";
 
 interface Props {
@@ -187,7 +188,7 @@ export const DailyStreak = ({ userCode }: Props) => {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const { data: rows, error } = await supabase.rpc("streak_check_in", { _user_code: userCode });
+      const { data: rows, error } = await withSession(supabase.rpc("streak_check_in", { _user_code: userCode }));
       if (!alive || error || !rows) return;
       const row = Array.isArray(rows) ? rows[0] : rows;
       if (!row) return;

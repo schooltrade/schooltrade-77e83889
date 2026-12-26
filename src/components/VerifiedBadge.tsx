@@ -1,15 +1,13 @@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Check } from "lucide-react";
+import { useBadges } from "@/lib/session";
 
 interface VerifiedBadgeProps {
-  userCode: string;
+  userId?: string | null;
 }
 
-// Add user codes here to grant verified status
-const VERIFIED_CODES = ["426671703", "628199816", "546739002" , "670194978"];
-
-export const VerifiedBadge = ({ userCode }: VerifiedBadgeProps) => {
-  const isVerified = VERIFIED_CODES.includes(userCode);
+export const VerifiedBadge = ({ userId }: VerifiedBadgeProps) => {
+  const isVerified = useBadges(userId)?.is_verified;
 
   if (!isVerified) return null;
 

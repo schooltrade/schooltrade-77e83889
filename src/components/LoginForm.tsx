@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { signIn } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, KeyRound, Loader2 } from "lucide-react";
 
 interface LoginFormProps {
-  onSuccess: (code: string, name: string, role: string) => void;
+  onSuccess: () => void;
 }
 
 const LoginForm = ({ onSuccess }: LoginFormProps) => {
@@ -38,16 +38,8 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase
-        .from("users")
-        .select("*")
-        .eq("code", trimmedCode)
-        .maybeSingle();
-
-      if (error) {
-        console.error("Login query error:", error);
-        throw new Error("שגיאה בחיבור לשרת. נסה שוב.");
-      }
+      // The server checks both codes and answers with a private session.
+      const data = await signIn(trimmedCode);
 
       if (!data) {
         toast({
@@ -58,17 +50,7 @@ const LoginForm = ({ onSuccess }: LoginFormProps) => {
         return;
       }
 
-      // Ensure all required fields exist
-      if (!data.code || !data.name) {
-        toast({
-          title: "שגיאה",
-          description: "החשבון פגום. פנה לתמיכה.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      onSuccess(data.code, data.name, data.role || "user");
+      onSuccess();
       toast({
         title: "התחברת בהצלחה!",
         description: `ברוך הבא, ${data.name}`,

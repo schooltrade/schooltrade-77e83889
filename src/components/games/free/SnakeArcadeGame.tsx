@@ -166,7 +166,7 @@ export const SnakeArcadeGame = ({ userCode, userName }: Props) => {
         setRunning(false); setGameOver(true);
         setArcadeBest("snake", s.score);
         setBest(b => Math.max(b, s.score));
-        if (s.score > 0) submitScore("snake", userCode, userName, s.score);
+        if (s.score > 0) submitScore("snake", s.score);
         playSound("error");
         return;
       }

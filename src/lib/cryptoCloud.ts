@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { withCryptoTimeout } from "@/lib/cryptoLoading";
+import { sessionToken } from "@/lib/session";
 
 export type CryptoCloudStatus = "loading" | "ready" | "error" | "local";
 export type CryptoCloudAction = "buy" | "sell" | "create" | "tick" | "reset";
@@ -54,17 +55,17 @@ const invoke = async <T>(body: Record<string, unknown>): Promise<CryptoCloudResp
   }
 };
 
-// Identity is the signed-in Schooltrade account code; the backend maps it to the account's user ID.
-export const loadCryptoCloud = <T>(code: string) => invoke<T>({ operation: "load", code });
+// The private session decides whose profile this is; the code only keys the local loading state.
+export const loadCryptoCloud = <T>(_code: string) => invoke<T>({ operation: "load", session: sessionToken() });
 
 export const applyCryptoCloudAction = <T>(
-  code: string,
+  _code: string,
   action: CryptoCloudAction,
   payload: Record<string, unknown>,
   expectedRevision: number,
 ) => invoke<T>({
   operation: "action",
-  code,
+  session: sessionToken(),
   action,
   payload,
   expectedRevision,

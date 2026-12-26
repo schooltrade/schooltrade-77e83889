@@ -275,7 +275,7 @@ export const FlappyGame = ({ userCode, userName }: Props) => {
         setArcadeBest("flappy", finalScore);
         const newBest = Math.max(best, finalScore);
         setBest(newBest);
-        if (finalScore > 0) submitScore("flappy", userCode, userName, finalScore);
+        if (finalScore > 0) submitScore("flappy", finalScore);
         playSound("error");
         return;
       }

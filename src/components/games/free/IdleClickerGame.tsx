@@ -76,7 +76,7 @@ useEffect(() => {
       const cur = Math.floor(coins);
       if (cur > submittedAt && cur >= 100) {
         setArcadeBest("idle", cur);
-        submitScore("idle", userCode, userName, cur);
+        submitScore("idle", cur);
         setSubmittedAt(cur);
       }
     }, 30000);
@@ -176,7 +176,7 @@ const buy = (id: string) => {
 
       <Button variant="outline" className="w-full" onClick={() => {
         const cur = Math.floor(coins);
-        if (cur > 0) { submitScore("idle", userCode, userName, cur); setArcadeBest("idle", cur); setSubmittedAt(cur); playSound("success"); }
+        if (cur > 0) { submitScore("idle", cur); setArcadeBest("idle", cur); setSubmittedAt(cur); playSound("success"); }
       }}>📤 שלח שיא לטבלה</Button>
     </Card>
   );

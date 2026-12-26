@@ -9,18 +9,18 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 export const GROUP_EMOJIS = ["👥", "📚", "⚽", "🎮", "🎨", "🎵", "🧪", "🍕", "🚀", "🌟", "🏀", "💬"];
 
-export interface PickUser { code: string; name: string }
+export interface PickUser { id: string; name: string }
 export interface GroupMember { member_id: string; user_name: string; is_admin: boolean; is_me: boolean }
 
-function UserPicker({ users, selected, onToggle }: { users: PickUser[]; selected: Set<string>; onToggle: (code: string) => void }) {
+function UserPicker({ users, selected, onToggle }: { users: PickUser[]; selected: Set<string>; onToggle: (id: string) => void }) {
   const [query, setQuery] = useState("");
   const shown = users.filter(u => u.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <div className="space-y-2">
     <Input aria-label="חיפוש משתמשים" placeholder="חיפוש לפי שם" value={query} onChange={e => setQuery(e.target.value)} />
     <ScrollArea className="h-56 rounded-md border border-border">
       {shown.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">לא נמצאו משתמשים</p> : shown.map(u =>
-        <label key={u.code} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-secondary">
-          <Checkbox checked={selected.has(u.code)} onCheckedChange={() => onToggle(u.code)} aria-label={`בחירת ${u.name}`} />
+        <label key={u.id} className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-secondary">
+          <Checkbox checked={selected.has(u.id)} onCheckedChange={() => onToggle(u.id)} aria-label={`בחירת ${u.name}`} />
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/20 text-sm font-semibold text-primary">{u.name.slice(0, 1)}</span>
           <span className="truncate">{u.name}</span>
         </label>)}
@@ -43,7 +43,7 @@ export function CreateGroupDialog({ open, onOpenChange, users, onCreate }: {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) { setName(""); setEmoji(GROUP_EMOJIS[0]); setSelected(new Set()); } }, [open]);
-  const toggle = (code: string) => setSelected(prev => { const next = new Set(prev); if (next.has(code)) next.delete(code); else next.add(code); return next; });
+  const toggle = (id: string) => setSelected(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const create = async () => { setBusy(true); const ok = await onCreate(name, emoji, [...selected]); setBusy(false); if (ok) onOpenChange(false); };
   return <Dialog open={open} onOpenChange={o => !busy && onOpenChange(o)}>
     <DialogContent dir="rtl" className="w-[calc(100%-2rem)] max-w-md">
@@ -61,7 +61,7 @@ export function CreateGroupDialog({ open, onOpenChange, users, onCreate }: {
 export function GroupInfoDialog({ open, onOpenChange, title, emoji, amAdmin, members, users, onRename, onAdd, onRemove, onSetAdmin, onLeave }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; emoji: string; amAdmin: boolean;
   members: GroupMember[]; users: PickUser[];
-  onRename: (name: string, emoji: string) => Promise<boolean>; onAdd: (codes: string[]) => Promise<boolean>;
+  onRename: (name: string, emoji: string) => Promise<boolean>; onAdd: (ids: string[]) => Promise<boolean>;
   onRemove: (memberId: string) => Promise<void>; onSetAdmin: (memberId: string, admin: boolean) => Promise<void>; onLeave: () => Promise<void>;
 }) {
   const [name, setName] = useState(title);
@@ -72,7 +72,7 @@ export function GroupInfoDialog({ open, onOpenChange, title, emoji, amAdmin, mem
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) { setName(title); setIcon(emoji); setAdding(false); setSelected(new Set()); } }, [open, title, emoji]);
   const memberNames = new Set(members.map(m => m.user_name));
-  const toggle = (code: string) => setSelected(prev => { const next = new Set(prev); if (next.has(code)) next.delete(code); else next.add(code); return next; });
+  const toggle = (id: string) => setSelected(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
   return <>
     <Dialog open={open} onOpenChange={onOpenChange}>

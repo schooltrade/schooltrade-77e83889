@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
+import { sessionUser } from "../_shared/session.ts";
 import { applyGameAction, createInitialGameState, type CryptoAction, type GameState } from "./engine.ts";
 
 const corsHeaders = {
@@ -33,12 +34,9 @@ serve(async (request) => {
     const body = await request.json();
     const operation = String(body.operation ?? "load");
     // One profile per Schooltrade account, keyed by the account's permanent user ID.
-    const code = typeof body.code === "string" ? body.code : "";
-    if (!/^\d{9}$/.test(code)) return json({ error: "Authentication required" }, 401);
-    const { data: account, error: accountError } = await admin.from("users").select("id").eq("code", code).maybeSingle();
-    if (accountError) throw accountError;
+    const account = await sessionUser(admin, body.session);
     if (!account) return json({ error: "Authentication required" }, 401);
-    const userId = account.id as string;
+    const userId = account.id;
 
     if (operation === "load") {
       let { data: row, error } = await admin.from("crypto_game_states").select("*").eq("user_id", userId).maybeSingle();

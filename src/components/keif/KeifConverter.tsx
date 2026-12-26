@@ -1,112 +1,59 @@
-import { formatKeifExact } from "@/lib/skins";
+import { formatKeifExact, toBig } from "@/lib/skins";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { withSession } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { playSound } from "@/lib/sounds";
 import { ArrowDownUp, Coins } from "lucide-react";
 
-interface KeifConverterProps {
-  userCode: string;
-  userName: string;
-}
+type Source = "math" | "hebrew" | "english" | "crypto" | "arcade";
+type SourceStatus = { total: string; converted: string; available: string };
+interface KeifStatus { balance: string; sources: Record<Source, SourceStatus> }
 
-interface KeifBalance {
-  id: string;
-  user_code: string;
-  user_name: string;
-  total_keif: number;
-  converted_math: number;
-  converted_hebrew: number;
-  converted_english: number;
-  converted_crypto: number;
-}
-
-const SOURCE_GAMES = [
-  { key: "math", label: "משחק מתמטיקה", storageKey: "mathGameState", field: "converted_math" },
-  { key: "hebrew", label: "משחק עברית", storageKey: "hebrewGameState", field: "converted_hebrew" },
-  { key: "english", label: "משחק אנגלית", storageKey: "englishGameState", field: "converted_english" },
-  { key: "crypto", label: "קריפטו־גיים", storageKey: "crypto-game-state", field: "converted_crypto" },
-  { key: "arcade", label: "משחקי ארקייד", storageKey: "__arcade__", field: "converted_arcade" },
+const SOURCE_GAMES: { key: Source; label: string }[] = [
+  { key: "math", label: "משחק מתמטיקה" },
+  { key: "hebrew", label: "משחק עברית" },
+  { key: "english", label: "משחק אנגלית" },
+  { key: "crypto", label: "קריפטו־גיים" },
+  { key: "arcade", label: "משחקי ארקייד" },
 ];
 
-const getCryptoTotalValue = (parsed: any): number => {
-  let cash = parsed.balance || 0;
-  let portfolioValue = 0;
-
-  const holdings = parsed.holdings || {};
-  const cryptos = parsed.cryptos || [];
-
-  Object.entries(holdings).forEach(([id, holdingsList]: [string, any]) => {
-    const crypto = cryptos.find((c: any) => c.id === id);
-    if (!crypto) return;
-    const currentPercentage = crypto.change24h || 0;
-    (holdingsList as any[]).forEach((holding: any) => {
-      const percentageDiff = currentPercentage - (holding.buyPercentage || 0);
-      const profitLoss = (holding.investedAmount || 0) * (percentageDiff / 100);
-      const holdingValue = (holding.investedAmount || 0) + profitLoss;
-      portfolioValue += Math.max(0, holdingValue);
-    });
-  });
-
-  return Math.floor(cash + portfolioValue);
+const localPoints = (storageKey: string): number => {
+  try { return Math.max(0, Math.floor(JSON.parse(localStorage.getItem(storageKey) || "{}").totalPoints || 0)); } catch { return 0; }
 };
+// Only learning-game points live on the device. Crypto and arcade totals come from the server,
+// and the server alone decides how much can be converted.
+const claimedPoints = () => ({
+  math: localPoints("mathGameState"),
+  hebrew: localPoints("hebrewGameState"),
+  english: localPoints("englishGameState"),
+});
 
-const getGameBalance = (storageKey: string): number => {
-  try {
-    if (storageKey === "__arcade__") {
-      // sum arcade bests
-      const keys = ["flappy","runner","idle","snake","puzzle2048"];
-      return keys.reduce((sum, k) => sum + (parseInt(localStorage.getItem(`arcade-best-${k}`) || "0", 10) || 0), 0);
-    }
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw);
-    if (storageKey === "crypto-game-state") {
-      return getCryptoTotalValue(parsed);
-    }
-    return Math.floor(parsed.totalPoints || 0);
-  } catch {
-    return 0;
-  }
-};
-
-export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [keifBalance, setKeifBalance] = useState<KeifBalance | null>(null);
+export const KeifConverter = () => {
+  const [selected, setSelected] = useState<Set<Source>>(new Set());
+  const [status, setStatus] = useState<KeifStatus | null>(null);
   const [converting, setConverting] = useState(false);
   const [displayKeif, setDisplayKeif] = useState(0);
-  const [exactKeif, setExactKeif] = useState("0");
   const [animating, setAnimating] = useState(false);
   const { toast } = useToast();
 
-  useEffect(() => {
-    loadKeifBalance();
-  }, [userCode]);
+  useEffect(() => { void loadStatus(); }, []);
 
-  const loadKeifBalance = async () => {
-    const { data } = await supabase
-      .from("keif_balances")
-      .select("*, total_keif_text:total_keif::text")
-      .eq("user_code", userCode)
-      .maybeSingle();
-    setKeifBalance(data as KeifBalance | null);
-    setDisplayKeif(Number(data?.total_keif) || 0);
-    setExactKeif(String((data as any)?.total_keif_text ?? "0").split(".")[0]);
+  const loadStatus = async () => {
+    const { data } = await withSession(supabase.rpc("keif_status", { _claimed: claimedPoints() }));
+    if (!data) return;
+    const next = data as unknown as KeifStatus;
+    setStatus(next);
+    setDisplayKeif(Number(next.balance) || 0);
   };
 
-  const getConvertibleAmount = (key: string): number => {
-    const game = SOURCE_GAMES.find(g => g.key === key);
-    if (!game) return 0;
-    const current = getGameBalance(game.storageKey);
-    const alreadyConverted = keifBalance ? (keifBalance as any)[game.field] || 0 : 0;
-    return Math.max(0, current - alreadyConverted);
-  };
+  const exactKeif = status?.balance ?? "0";
+  const available = (key: Source) => toBig(status?.sources[key].available ?? "0");
+  const totalConvertible = Array.from(selected).reduce((sum, key) => sum + available(key), 0n);
 
-  const totalConvertible = Array.from(selected).reduce((acc, key) => acc + getConvertibleAmount(key), 0);
-
-  const toggleGame = (key: string) => {
+  const toggleGame = (key: Source) => {
     playSound("click");
     setSelected(prev => {
       const next = new Set(prev);
@@ -122,7 +69,7 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
   };
 
   const handleConvert = async () => {
-    if (selected.size === 0 || totalConvertible === 0) {
+    if (selected.size === 0 || totalConvertible === 0n) {
       toast({ title: "אין מה להמיר", description: "בחר משחק עם יתרה חדשה", variant: "destructive" });
       return;
     }
@@ -130,23 +77,11 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
     setConverting(true);
     playSound("convert");
 
-    const newConverted: Record<string, number> = {};
-    for (const key of Array.from(selected)) {
-      const game = SOURCE_GAMES.find(g => g.key === key)!;
-      const current = getGameBalance(game.storageKey);
-      newConverted[game.field] = current;
-    }
-
     try {
-      // Exact addition happens on the server (high-precision numbers, no upper limit)
-      const { data: totalText, error } = await supabase.rpc("keif_convert", {
-        _user_code: userCode,
-        _user_name: userName,
-        _amount: String(Math.max(0, Math.floor(totalConvertible))),
-        _converted: newConverted,
-      } as any);
+      const { data, error } = await withSession(supabase.rpc("keif_convert_points", { _sources: Array.from(selected), _claimed: claimedPoints() }));
       if (error) throw error;
-      const newTotal = Number(totalText) || 0;
+      const { added, balance } = data as { added: string; balance: string };
+      const newTotal = Number(balance) || 0;
 
       // Animate counter
       setAnimating(true);
@@ -167,8 +102,8 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
       };
       requestAnimationFrame(tick);
 
-      await loadKeifBalance();
-      toast({ title: `הומר בהצלחה! +${totalConvertible.toLocaleString()} קיף` });
+      await loadStatus();
+      toast({ title: `הומר בהצלחה! +${toBig(added).toLocaleString()} קיף` });
     } catch (e: any) {
       toast({ title: "שגיאה", description: e.message, variant: "destructive" });
     } finally {
@@ -198,9 +133,9 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
           <Button variant="ghost" size="sm" onClick={selectAll}>בחר הכל</Button>
         </div>
         {SOURCE_GAMES.map(game => {
-          const current = getGameBalance(game.storageKey);
-          const alreadyConverted = keifBalance ? (keifBalance as any)[game.field] || 0 : 0;
-          const convertible = Math.max(0, current - alreadyConverted);
+          const source = status?.sources[game.key];
+          const convertible = available(game.key);
+          const limited = toBig(source?.total ?? "0") - toBig(source?.converted ?? "0") > convertible;
           const isSelected = selected.has(game.key);
 
           return (
@@ -217,11 +152,12 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
                 <div>
                   <div className="font-medium">{game.label}</div>
                   <div className="text-sm text-muted-foreground">
-                    סה"כ: {current.toLocaleString()} | כבר הומר: {alreadyConverted.toLocaleString()}
+                    סה"כ: {toBig(source?.total ?? "0").toLocaleString()} | כבר הומר: {toBig(source?.converted ?? "0").toLocaleString()}
+                    {limited && " | הגעת למגבלה היומית, השאר ייפתח מחר"}
                   </div>
                 </div>
                 <div className="text-left">
-                  <div className={`text-lg font-bold ${convertible > 0 ? "text-primary" : "text-muted-foreground"}`}>
+                  <div className={`text-lg font-bold ${convertible > 0n ? "text-primary" : "text-muted-foreground"}`}>
                     +{convertible.toLocaleString()}
                   </div>
                   <div className="text-xs text-muted-foreground">קיף חדש</div>
@@ -243,7 +179,7 @@ export const KeifConverter = ({ userCode, userName }: KeifConverterProps) => {
         <Button
           className="w-full h-14 text-lg font-bold relative overflow-hidden"
           onClick={handleConvert}
-          disabled={converting || selected.size === 0 || totalConvertible === 0}
+          disabled={converting || selected.size === 0 || totalConvertible === 0n}
         >
           <span className="relative z-10 flex items-center gap-2">{converting ? "ממיר…" : <><ArrowDownUp className="h-5 w-5" />המר לקיפים</>}</span>
           {!converting && (

@@ -125,7 +125,7 @@ export const Puzzle2048Game = ({ userCode, userName }: Props) => {
   useEffect(() => {
     if (over && score > 0 && score > submittedRef.current) {
       setArcadeBest("puzzle2048", score);
-      submitScore("puzzle2048", userCode, userName, score);
+      submitScore("puzzle2048", score);
       submittedRef.current = score;
     }
   }, [over, score, userCode, userName]);

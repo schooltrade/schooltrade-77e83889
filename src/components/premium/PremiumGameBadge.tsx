@@ -1,10 +1,8 @@
 import { Crown, Sparkles } from "lucide-react";
-import { isPremiumUser } from "@/lib/premium";
+import { useIsPremium } from "@/lib/premium";
 
-interface PremiumGameBadgeProps { userCode: string }
-
-export const PremiumGameBadge = ({ userCode }: PremiumGameBadgeProps) => {
-  if (!isPremiumUser(userCode)) return null;
+export const PremiumGameBadge = () => {
+  if (!useIsPremium()) return null;
   return (
     <div className="relative mb-4 overflow-hidden rounded-2xl border border-primary/25 bg-primary/5 p-3">
       <div className="premium-sparkle-bg pointer-events-none absolute inset-0" />

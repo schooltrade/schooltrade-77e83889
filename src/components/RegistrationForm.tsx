@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { signUp } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,17 +7,13 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2, UserRound } from "lucide-react";
 
 interface RegistrationFormProps {
-  onSuccess: (code: string, name: string) => void;
+  onSuccess: (code: string) => void;
 }
 
 const RegistrationForm = ({ onSuccess }: RegistrationFormProps) => {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
-
-  const generateCode = () => {
-    return Math.floor(100000000 + Math.random() * 900000000).toString();
-  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,48 +36,16 @@ const RegistrationForm = ({ onSuccess }: RegistrationFormProps) => {
     }
 
     setLoading(true);
-    let code = generateCode();
-    let attempts = 0;
-    const maxAttempts = 5;
 
     try {
-      // Try to generate a unique code with retry logic
-      while (attempts < maxAttempts) {
-        const { data: existing } = await supabase
-          .from("users")
-          .select("code")
-          .eq("code", code)
-          .maybeSingle();
-        
-        if (!existing) break;
-        
-        code = generateCode();
-        attempts++;
-      }
-
-      if (attempts >= maxAttempts) {
-        throw new Error("לא ניתן ליצור קוד ייחודי. נסה שוב.");
-      }
-
-      const { error, data } = await supabase
-        .from("users")
-        .insert({ code, name: trimmedName, role: "user" })
-        .select()
-        .single();
-
-      if (error) {
-        console.error("Registration insert error:", error);
-        if (error.code === "23505") {
-          throw new Error("קוד כבר קיים במערכת. נסה שוב.");
-        }
-        throw new Error("שגיאה ביצירת חשבון. נסה שוב.");
-      }
+      // The server creates the personal code from a secure random source.
+      const data = await signUp(trimmedName);
 
       if (!data) {
         throw new Error("לא ניתן ליצור חשבון. נסה שוב.");
       }
 
-      onSuccess(data.code, data.name);
+      onSuccess(data.code);
       toast({
         title: "נרשמת בהצלחה!",
         description: `הקוד שלך: ${data.code}. שמור אותו!`,

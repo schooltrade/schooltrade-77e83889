@@ -72,3 +72,9 @@
 - Legacy account binding must use trusted recovery/delivery, not previously exposed code possession; preserve the internal-code login experience without requiring Google or school email.
 - Authenticated Crypto saves/rewards, private photos/groups, authoritative moderation and code recovery depend on that binding. They are not implemented or verified.
 - Reliable cross-network voice calling also needs a TURN service and two-device verification.
+
+## December 26 security scope
+- [x] Replace trust in supplied personal codes with server-issued sessions across accounts, listings, comments, news, chats, groups, coins, shop, streaks, scores and Crypto; sign-in steps unchanged.
+- [x] Hide personal codes from everyone but their owner and admins; remove hard-coded codes from the app.
+- [ ] Learning and arcade points are played in the browser: conversion is capped per day but not provably earned (needs server-run games; owner decision).
+- [ ] New personal codes for accounts whose old codes were publicly readable (owner decision).

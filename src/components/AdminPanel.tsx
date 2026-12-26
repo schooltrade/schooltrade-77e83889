@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { withSession } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Trash2, Users } from "lucide-react";
@@ -54,10 +55,10 @@ const AdminPanel = ({ currentUserCode }: { currentUserCode: string }) => {
 
   const fetchUsers = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await withSession(supabase
         .from("users")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false }));
 
       if (error) throw error;
       setUsers(data || []);
@@ -78,10 +79,10 @@ const AdminPanel = ({ currentUserCode }: { currentUserCode: string }) => {
 
     try {
       // Delete all posts by this user
-      const { data: userPosts, error: fetchError } = await supabase
+      const { data: userPosts, error: fetchError } = await withSession(supabase
         .from("posts")
-        .select("*")
-        .eq("owner_code", user.code);
+        .select("photo_path")
+        .eq("owner_id", user.id));
 
       if (fetchError) throw fetchError;
 
@@ -96,19 +97,19 @@ const AdminPanel = ({ currentUserCode }: { currentUserCode: string }) => {
         }
 
         // Delete posts
-        const { error: deletePostsError } = await supabase
+        const { error: deletePostsError } = await withSession(supabase
           .from("posts")
           .delete()
-          .eq("owner_code", user.code);
+          .eq("owner_id", user.id));
 
         if (deletePostsError) throw deletePostsError;
       }
 
       // Delete user
-      const { error: deleteUserError } = await supabase
+      const { error: deleteUserError } = await withSession(supabase
         .from("users")
         .delete()
-        .eq("id", user.id);
+        .eq("id", user.id));
 
       if (deleteUserError) throw deleteUserError;
 
@@ -164,7 +165,7 @@ const AdminPanel = ({ currentUserCode }: { currentUserCode: string }) => {
             <div className="flex-1">
               <div className="flex items-center gap-1.5">
                 <p className="font-semibold">{user.name}</p>
-                <VerifiedBadge userCode={user.code} />
+                <VerifiedBadge userId={user.id} />
               </div>
               <p className="text-sm text-muted-foreground">
                 קוד: {user.code} • {user.role === "admin" ? "מנהל" : "משתמש"}

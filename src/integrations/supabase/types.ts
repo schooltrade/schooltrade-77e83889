@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          token_hash: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bids: {
         Row: {
           bid_amount: number
@@ -441,6 +471,7 @@ export type Database = {
           id: string
           post_id: string
           user_code: string
+          user_id: string | null
           user_name: string
         }
         ComputedFields: never
@@ -450,6 +481,7 @@ export type Database = {
           id?: string
           post_id: string
           user_code: string
+          user_id?: string | null
           user_name: string
         }
         Update: {
@@ -458,6 +490,7 @@ export type Database = {
           id?: string
           post_id?: string
           user_code?: string
+          user_id?: string | null
           user_name?: string
         }
         Relationships: [
@@ -644,6 +677,7 @@ export type Database = {
           id: string
           score: number
           user_code: string
+          user_id: string | null
           user_name: string
         }
         ComputedFields: never
@@ -653,6 +687,7 @@ export type Database = {
           id?: string
           score?: number
           user_code: string
+          user_id?: string | null
           user_name: string
         }
         Update: {
@@ -661,6 +696,7 @@ export type Database = {
           id?: string
           score?: number
           user_code?: string
+          user_id?: string | null
           user_name?: string
         }
         Relationships: []
@@ -677,6 +713,7 @@ export type Database = {
           total_keif: number
           updated_at: string
           user_code: string
+          user_id: string | null
           user_name: string
         }
         ComputedFields: never
@@ -691,6 +728,7 @@ export type Database = {
           total_keif?: number
           updated_at?: string
           user_code: string
+          user_id?: string | null
           user_name: string
         }
         Update: {
@@ -704,9 +742,43 @@ export type Database = {
           total_keif?: number
           updated_at?: string
           user_code?: string
+          user_id?: string | null
           user_name?: string
         }
         Relationships: []
+      }
+      keif_conversions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          source: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          source: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "keif_conversions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {
@@ -719,6 +791,7 @@ export type Database = {
           max_bid_limit: number | null
           original_price: string | null
           owner_code: string
+          owner_id: string | null
           owner_name: string
           photo_path: string | null
           photo_url: string | null
@@ -736,6 +809,7 @@ export type Database = {
           max_bid_limit?: number | null
           original_price?: string | null
           owner_code: string
+          owner_id?: string | null
           owner_name: string
           photo_path?: string | null
           photo_url?: string | null
@@ -752,6 +826,7 @@ export type Database = {
           max_bid_limit?: number | null
           original_price?: string | null
           owner_code?: string
+          owner_id?: string | null
           owner_name?: string
           photo_path?: string | null
           photo_url?: string | null
@@ -928,6 +1003,7 @@ export type Database = {
       school_news: {
         Row: {
           author_code: string
+          author_id: string | null
           author_name: string
           content: string
           created_at: string
@@ -937,6 +1013,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           author_code: string
+          author_id?: string | null
           author_name: string
           content: string
           created_at?: string
@@ -945,6 +1022,7 @@ export type Database = {
         }
         Update: {
           author_code?: string
+          author_id?: string | null
           author_name?: string
           content?: string
           created_at?: string
@@ -1156,6 +1234,7 @@ export type Database = {
           id: string
           updated_at: string
           user_code: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1164,6 +1243,7 @@ export type Database = {
           id?: string
           updated_at?: string
           user_code: string
+          user_id?: string | null
         }
         Update: {
           avatar_url?: string
@@ -1171,6 +1251,7 @@ export type Database = {
           id?: string
           updated_at?: string
           user_code?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1287,8 +1368,13 @@ export type Database = {
         Row: {
           code: string
           created_at: string | null
+          has_animated_name: boolean
+          has_club_badge: boolean
           id: string
+          is_crypto_creator: boolean
+          is_news_publisher: boolean
           is_premium: boolean | null
+          is_verified: boolean
           last_photo_reset: string | null
           name: string
           photo_count: number | null
@@ -1299,8 +1385,13 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string | null
+          has_animated_name?: boolean
+          has_club_badge?: boolean
           id?: string
+          is_crypto_creator?: boolean
+          is_news_publisher?: boolean
           is_premium?: boolean | null
+          is_verified?: boolean
           last_photo_reset?: string | null
           name: string
           photo_count?: number | null
@@ -1310,8 +1401,13 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string | null
+          has_animated_name?: boolean
+          has_club_badge?: boolean
           id?: string
+          is_crypto_creator?: boolean
+          is_news_publisher?: boolean
           is_premium?: boolean | null
+          is_verified?: boolean
           last_photo_reset?: string | null
           name?: string
           photo_count?: number | null
@@ -1325,6 +1421,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _account_json: { Args: { _user: string }; Returns: Json }
+      _dm_participant: {
+        Args: { _chat: string }
+        Returns: {
+          code: string
+          created_at: string | null
+          has_animated_name: boolean
+          has_club_badge: boolean
+          id: string
+          is_crypto_creator: boolean
+          is_news_publisher: boolean
+          is_premium: boolean | null
+          is_verified: boolean
+          last_photo_reset: string | null
+          name: string
+          photo_count: number | null
+          policy_accepted: boolean | null
+          role: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "users"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       _group_member: {
         Args: { _code: string; _group: string }
         Returns: {
@@ -1342,9 +1464,52 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      _keif_sources: {
+        Args: { _claimed: Json; _user: string }
+        Returns: {
+          available: number
+          converted: number
+          source: string
+          total: number
+        }[]
+      }
       _shop_debit: {
         Args: { _amount: number; _code: string }
         Returns: undefined
+      }
+      _start_session: { Args: { _user: string }; Returns: Json }
+      app_require_self: { Args: { _code: string }; Returns: undefined }
+      app_require_user: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          created_at: string | null
+          has_animated_name: boolean
+          has_club_badge: boolean
+          id: string
+          is_crypto_creator: boolean
+          is_news_publisher: boolean
+          is_premium: boolean | null
+          is_verified: boolean
+          last_photo_reset: string | null
+          name: string
+          photo_count: number | null
+          policy_accepted: boolean | null
+          role: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "users"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      app_user_code: { Args: Record<PropertyKey, never>; Returns: string }
+      app_user_id: { Args: Record<PropertyKey, never>; Returns: string }
+      app_user_is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      app_user_is_publisher: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       book_public_image_used: { Args: { _path: string }; Returns: boolean }
       chat_delete_for_everyone: {
@@ -1384,6 +1549,29 @@ export type Database = {
         Args: { _approve: boolean; _user_id: string }
         Returns: undefined
       }
+      dm_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          id: string
+          last_message_at: string
+          other_id: string
+          other_name: string
+        }[]
+      }
+      dm_messages: {
+        Args: { _chat: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          is_mine: boolean
+          sender_name: string
+        }[]
+      }
+      dm_open: { Args: { _user: string }; Returns: string }
+      dm_send: { Args: { _chat: string; _content: string }; Returns: undefined }
+      dm_unread: { Args: { _chat: string; _since: string }; Returns: number }
       expire_old_subscriptions: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1464,15 +1652,13 @@ export type Database = {
         }
         Returns: boolean
       }
-      keif_convert: {
-        Args: {
-          _amount: number
-          _converted: Json
-          _user_code: string
-          _user_name: string
-        }
-        Returns: string
+      keif_convert_points: {
+        Args: { _claimed: Json; _sources: string[] }
+        Returns: Json
       }
+      keif_status: { Args: { _claimed: Json }; Returns: Json }
+      my_account: { Args: Record<PropertyKey, never>; Returns: Json }
+      place_bid: { Args: { _amount: number; _post: string }; Returns: number }
       reset_monthly_photo_counts: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1504,6 +1690,7 @@ export type Database = {
         Returns: undefined
       }
       shop_equipped_skin: { Args: { _user_code: string }; Returns: number }
+      shop_equipped_skin_of: { Args: { _user_id: string }; Returns: number }
       shop_my_skins: {
         Args: { _user_code: string }
         Returns: {
@@ -1542,6 +1729,9 @@ export type Database = {
           user_name: string
         }[]
       }
+      sign_in: { Args: { _code: string; _school_code: string }; Returns: Json }
+      sign_out: { Args: Record<PropertyKey, never>; Returns: undefined }
+      sign_up: { Args: { _name: string; _school_code: string }; Returns: Json }
       streak_check_in: {
         Args: { _user_code: string }
         Returns: {
@@ -1560,6 +1750,22 @@ export type Database = {
           last_visit_date: string
           longest_streak: number
           server_date: string
+        }[]
+      }
+      user_badges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          has_animated_name: boolean
+          has_club_badge: boolean
+          id: string
+          is_verified: boolean
+        }[]
+      }
+      user_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
         }[]
       }
       verify_school_code: { Args: { _code: string }; Returns: boolean }

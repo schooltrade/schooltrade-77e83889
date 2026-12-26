@@ -3,6 +3,8 @@ import { SkinAvatar } from "@/components/shop/SkinAvatar";
 import { LinkifiedText } from "@/components/LinkifiedText";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { withSession } from "@/lib/session";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +16,7 @@ import { playSound } from "@/lib/sounds";
 
 interface Post {
   id: string;
-  owner_code: string;
+  owner_id: string | null;
   owner_name: string;
   description: string;
   price: string;
@@ -31,19 +33,18 @@ interface Post {
 interface Comment {
   id: string;
   post_id: string;
-  user_code: string;
+  user_id: string | null;
   user_name: string;
   content: string;
   created_at: string;
 }
 
 interface PostsListProps {
-  userCode: string;
-  userName: string;
+  userId: string;
   isAdmin: boolean;
 }
 
-const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
+const PostsList = ({ userId, isAdmin }: PostsListProps) => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [loading, setLoading] = useState(true);
@@ -94,10 +95,10 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
 
   const fetchPosts = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await withSession(supabase
         .from("posts")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("id, owner_id, owner_name, description, price, photo_path, photo_url, created_at, posting_mode, original_price, current_bid_price, auction_active, max_bid_limit")
+        .order("created_at", { ascending: false }));
 
       if (error) throw error;
       setPosts((data || []) as Post[]);
@@ -115,10 +116,10 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
 
   const fetchComments = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await withSession(supabase
         .from("comments")
-        .select("*")
-        .order("created_at", { ascending: false });
+        .select("id, post_id, user_id, user_name, content, created_at")
+        .order("created_at", { ascending: false }));
 
       if (error) throw error;
 
@@ -161,26 +162,8 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
     }
 
     try {
-      // Insert bid
-      const { error: bidError } = await supabase
-        .from("bids")
-        .insert({
-          post_id: postId,
-          bid_amount: bidAmount,
-        });
-
-      if (bidError) throw bidError;
-
-      // Update post price
-      const newBidPrice = currentBid + bidAmount;
-      const { error: updateError } = await supabase
-        .from("posts")
-        .update({
-          current_bid_price: newBidPrice,
-        })
-        .eq("id", postId);
-
-      if (updateError) throw updateError;
+      const { error } = await withSession(supabase.rpc("place_bid", { _post: postId, _amount: bidAmount }));
+      if (error) throw error;
 
       setBidAmounts((prev) => ({ ...prev, [postId]: "" }));
       toast({ title: "ההצעה נוספה בהצלחה!" });
@@ -195,7 +178,7 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
   };
 
   const handleDeletePost = async (post: Post) => {
-    if (post.auction_active && post.owner_code === userCode) {
+    if (post.auction_active && post.owner_id === userId) {
       toast({
         title: "לא ניתן למחוק",
         description: "לא ניתן למחוק מודעה פעילה בסחירת פלומביט",
@@ -213,7 +196,7 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
       }
 
       // Delete post
-      const { error } = await supabase.from("posts").delete().eq("id", post.id);
+      const { error } = await withSession(supabase.from("posts").delete().eq("id", post.id));
 
       if (error) throw error;
 
@@ -229,7 +212,7 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
   };
 
   const handleAddComment = async (postId: string) => {
-    if (!userCode || !userName) {
+    if (!userId) {
       toast({
         title: "יש להתחבר כדי להגיב",
         variant: "destructive",
@@ -241,14 +224,9 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
     if (!commentText) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await withSession(supabase
         .from("comments")
-        .insert({
-          post_id: postId,
-          user_code: userCode,
-          user_name: userName,
-          content: commentText,
-        });
+        .insert({ post_id: postId, content: commentText } as TablesInsert<"comments">));
 
       if (error) throw error;
 
@@ -268,10 +246,10 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
     if (!confirm("האם אתה בטוח שברצונך למחוק תגובה זו?")) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await withSession(supabase
         .from("comments")
         .delete()
-        .eq("id", commentId);
+        .eq("id", commentId));
 
       if (error) throw error;
 
@@ -287,9 +265,9 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
   };
 
   const canDeleteComment = (comment: Comment) =>
-    isAdmin || comment.user_code === userCode;
+    isAdmin || comment.user_id === userId;
 
-  const canDelete = (post: Post) => isAdmin || post.owner_code === userCode;
+  const canDelete = (post: Post) => isAdmin || post.owner_id === userId;
 
   const toggleBookmark = (postId: string) => {
     playSound("click");
@@ -448,16 +426,16 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1">
 <div className="flex items-center gap-2">
-  <SkinAvatar userCode={post.owner_code} size={28} />
+  <SkinAvatar userId={post.owner_id} size={28} />
 
-  <AnimatedUsername userCode={post.owner_code}>
+  <AnimatedUsername userId={post.owner_id}>
     <p className="text-base font-semibold text-foreground">
       {post.owner_name}
     </p>
   </AnimatedUsername>
 
-  <PremiumBadge userCode={post.owner_code} />
-  <VerifiedBadge userCode={post.owner_code} />
+  <PremiumBadge userId={post.owner_id} />
+  <VerifiedBadge userId={post.owner_id} />
 </div>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                   <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
@@ -513,11 +491,11 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1">
                           <div className="flex items-center gap-1">
-                            <AnimatedUsername userCode={comment.user_code}>
+                            <AnimatedUsername userId={comment.user_id}>
                               <p className="font-semibold">{comment.user_name}</p>
                             </AnimatedUsername>
-                            <PremiumBadge userCode={comment.user_code} />
-                            <VerifiedBadge userCode={comment.user_code} />
+                            <PremiumBadge userId={comment.user_id} />
+                            <VerifiedBadge userId={comment.user_id} />
                           </div>
                           <p className="break-words text-muted-foreground"><LinkifiedText text={comment.content} /></p>
                         </div>
@@ -540,7 +518,7 @@ const PostsList = ({ userCode, userName, isAdmin }: PostsListProps) => {
 
 
             {/* Add Comment */}
-            {userCode ? (
+            {userId ? (
               <div className="flex gap-2 border-t border-border/60 pt-4">
                 <Input
                   value={commentTexts[post.id] || ""}

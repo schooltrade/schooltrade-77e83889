@@ -34,7 +34,7 @@ export const RunnerGame = ({ userCode, userName }: Props) => {
         setScore(finalScore);
         if (!submittedRef.current && finalScore > 0) {
           submittedRef.current = true;
-          try { submitScore("runner", userCode, userName, finalScore); } catch {}
+          try { submitScore("runner", finalScore); } catch {}
           setArcadeBest("runner", finalScore);
           setBest(getArcadeBest("runner"));
         }

@@ -1,6 +1,8 @@
 import { LinkifiedText } from "@/components/LinkifiedText";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAccount, withSession } from "@/lib/session";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,26 +14,21 @@ import { Camera, Image, Inbox, Loader2, LockKeyhole, Newspaper, PenLine, Send, T
 
 interface NewsItem {
   id: string;
-  author_code: string;
+  author_id: string | null;
   author_name: string;
   content: string;
   image_url: string | null;
   created_at: string;
 }
 
-interface SchoolNewsProps {
-  userCode: string;
-  userName: string;
-}
-
-const ADMIN_CODE = "541285226";
-
 const sanitizeFileName = (name: string): string => {
   const ext = name.split('.').pop() || 'jpg';
   return `${Date.now()}-${crypto.randomUUID()}.${ext}`;
 };
 
-export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
+export const SchoolNews = () => {
+  const account = useAccount();
+  const userId = account?.id;
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [newContent, setNewContent] = useState("");
@@ -44,7 +41,7 @@ export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const { toast } = useToast();
 
-  const isPublisher = userCode === ADMIN_CODE;
+  const isPublisher = !!account?.isNewsPublisher;
 
   useEffect(() => {
     fetchNews();
@@ -59,7 +56,7 @@ export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
           const newItem = payload.new as NewsItem;
           setNews((prev) => [newItem, ...prev]);
           // Show browser notification if not the author
-          if (newItem.author_code !== userCode && Notification.permission === 'granted') {
+          if (newItem.author_id !== userId && Notification.permission === 'granted') {
             new Notification('📰 חדשות בית הספר', {
               body: 'יש הודעה חדשה בחדשות בית הספר',
               icon: `${import.meta.env.BASE_URL}favicon.png`,
@@ -72,7 +69,7 @@ export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [userCode]);
+  }, [userId]);
 
   // Request notification permission on mount
   useEffect(() => {
@@ -100,7 +97,7 @@ export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
     try {
       const { data, error } = await supabase
         .from("school_news")
-        .select("*")
+        .select("id, author_id, author_name, content, image_url, created_at")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
@@ -204,9 +201,9 @@ export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
           imageUrl = urlData.publicUrl;
         }
       }
-      const { error } = await supabase
+      const { error } = await withSession(supabase
         .from("school_news")
-        .insert({ author_code: userCode, author_name: userName, content: newContent.trim(), image_url: imageUrl });
+        .insert({ content: newContent.trim(), image_url: imageUrl } as TablesInsert<"school_news">));
       if (error) throw error;
       toast({ title: "פורסם בהצלחה!", description: "החדשות פורסמו לכל המשתמשים" });
       setNewContent("");
@@ -226,7 +223,7 @@ export const SchoolNews = ({ userCode, userName }: SchoolNewsProps) => {
 
   const deleteNews = async (id: string) => {
     try {
-      const { error } = await supabase.from("school_news").delete().eq("id", id);
+      const { error } = await withSession(supabase.from("school_news").delete().eq("id", id));
       if (error) throw error;
       toast({ title: "נמחק בהצלחה", description: "החדשות נמחקו" });
       setNews((prev) => prev.filter((n) => n.id !== id));

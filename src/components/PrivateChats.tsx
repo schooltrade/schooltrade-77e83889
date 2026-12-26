@@ -1,5 +1,5 @@
 import { isChatMediaPlaying } from "@/lib/mediaFocus";
-import { participantChats } from "@/lib/chatAccess";
+import { sessionToken, withSession } from "@/lib/session";
 import { filterContent } from "@/lib/security";
 import { MessengerPanels, type Conversation, type MessengerMessage, type VoiceState } from "@/components/MessengerPanels";
 import { CreateGroupDialog, GroupInfoDialog, type GroupMember, type PickUser } from "@/components/GroupDialogs";
@@ -15,14 +15,10 @@ import { AnimatedUsername } from "./AnimatedUsername";
 import { PremiumBadge } from "./PremiumBadge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-interface Chat {
-  id: string; user1_code: string; user2_code: string; user1_name: string; user2_name: string;
-  last_message_at: string; created_at: string;
-}
-interface DmMessage { id: string; chat_id?: string; sender_code: string; sender_name: string; content: string; created_at: string }
+interface Chat { id: string; other_id: string | null; other_name: string; last_message_at: string; created_at: string }
 interface Group { group_id: string; name: string; avatar_emoji: string; last_message_at: string; created_at: string; is_admin: boolean; member_count: number }
-interface User { code: string; name: string; is_premium: boolean }
-interface PrivateChatsProps { userCode: string; userName: string }
+interface User { id: string; name: string }
+interface PrivateChatsProps { userCode: string }
 
 // One reused context: creating a new AudioContext per message interrupts a playing voice message on iOS/Android.
 let notificationCtx: AudioContext | null = null;
@@ -50,7 +46,7 @@ const dmKey = (id: string) => `dm:${id}`;
 const groupKey = (id: string) => `group:${id}`;
 const photoCache = new Map<string, { url: string; expires: number }>();
 
-export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
+export const PrivateChats = ({ userCode }: PrivateChatsProps) => {
   const { toast } = useToast();
   const [chats, setChats] = useState<Chat[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -85,15 +81,15 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
   const prefsRef = useRef({ soundEnabled, lastRead });
   prefsRef.current = { soundEnabled, lastRead };
 
-  const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: any; error: { message: string } | null }>;
+  const rpc = (fn: string, args: Record<string, unknown> = {}) => withSession((supabase.rpc as any).call(supabase, fn, args)) as Promise<{ data: any; error: { message: string } | null }>;
   const fail = (title: string, error?: { message?: string } | null) => toast({ title, description: error?.message, variant: "destructive" });
 
   // All chat media goes through the participant-checked chat-media function; storage is closed to browsers.
   const media = useCallback(async (body: Record<string, unknown>) => {
-    const { data, error } = await supabase.functions.invoke("chat-media", { body: { code: userCode, ...body } });
+    const { data, error } = await supabase.functions.invoke("chat-media", { body: { session: sessionToken(), ...body } });
     if (error) throw error;
     return data as any;
-  }, [userCode]);
+  }, []);
 
   useEffect(() => { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); }, []);
   useEffect(() => {
@@ -114,11 +110,10 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
   }, [userCode]);
 
   const loadChats = useCallback(async () => {
-    const { data, error } = await supabase.from("private_chats").select("*").eq("is_active", true)
-      .or(`user1_code.eq.${userCode},user2_code.eq.${userCode}`).order("last_message_at", { ascending: false });
+    const { data, error } = await rpc("dm_list");
     if (error) { fail("שגיאה בטעינת צ׳אטים"); return; }
-    setChats(participantChats((data || []) as Chat[], userCode));
-  }, [userCode]);
+    setChats((data || []) as Chat[]);
+  }, []);
 
   const loadGroups = useCallback(async () => {
     const { data, error } = await rpc("group_list", { _code: userCode });
@@ -135,8 +130,7 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
       const counts: Record<string, number> = {};
       for (const chat of chats) {
         const since = lastRead[chat.id] || chat.created_at;
-        const { count } = await supabase.from("private_messages").select("id", { count: "exact", head: true })
-          .eq("chat_id", chat.id).neq("sender_code", userCode).gt("created_at", since);
+        const { data: count } = await rpc("dm_unread", { _chat: chat.id, _since: since });
         counts[dmKey(chat.id)] = count || 0;
       }
       for (const g of groups) {
@@ -152,8 +146,6 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
     return () => { live = false; };
   }, [chats, groups, lastRead, userCode]);
 
-  const toDm = (m: DmMessage): MessengerMessage => ({ id: m.id, sender_name: m.sender_name, mine: m.sender_code === userCode, content: m.content, created_at: m.created_at });
-
   const loadMessages = useCallback(async (key: string) => {
     const req = ++requestRef.current;
     setLoadingMessages(true);
@@ -162,17 +154,10 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
       const hiddenRequest = media({ action: "hidden", convo: id })
         .then(result => ({ ...result, unavailable: false }))
         .catch(() => ({ messageIds: [] as string[], unavailable: true }));
-      let rows: MessengerMessage[] = [];
-      if (kind === "dm") {
-        const { data, error } = await supabase.from("private_messages").select("*").eq("chat_id", id).order("created_at", { ascending: true });
-        if (error) { fail("שגיאה בטעינת הודעות"); return; }
-        rows = ((data || []) as DmMessage[]).map(toDm);
-      } else {
-        const { data, error } = await rpc("group_messages", { _code: userCode, _group: id });
-        if (error) { fail("שגיאה בטעינת הודעות", error); return; }
-        rows = ((data || []) as { id: string; sender_name: string; is_mine: boolean; content: string; created_at: string }[])
-          .map(m => ({ id: m.id, sender_name: m.sender_name, mine: m.is_mine, content: m.content, created_at: m.created_at }));
-      }
+      const { data, error } = await (kind === "dm" ? rpc("dm_messages", { _chat: id }) : rpc("group_messages", { _code: userCode, _group: id }));
+      if (error) { fail("שגיאה בטעינת הודעות", error); return; }
+      let rows: MessengerMessage[] = ((data || []) as { id: string; sender_name: string; is_mine: boolean; content: string; created_at: string }[])
+        .map(m => ({ id: m.id, sender_name: m.sender_name, mine: m.is_mine, content: m.content, created_at: m.created_at }));
       const hidden = await hiddenRequest;
       if (hidden.unavailable) { fail("לא ניתן לטעון את ההודעות כרגע. נסו שוב."); return; }
       hiddenRef.current = new Set(hidden.messageIds || []);
@@ -291,7 +276,7 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
   }, [inactiveKeys, media]);
 
   const loadUsers = async () => {
-    const { data } = await supabase.from("users").select("code, name, is_premium").neq("code", userCode).order("name");
+    const { data } = await rpc("user_directory");
     setUsers((data || []) as User[]);
   };
 
@@ -301,9 +286,8 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
     if (!key) return false;
     const id = key.slice(key.indexOf(":") + 1);
     if (key.startsWith("dm:")) {
-      const { error } = await supabase.from("private_messages").insert({ chat_id: id, sender_code: userCode, sender_name: userName, content, month_year: new Date().toISOString().slice(0, 7) });
+      const { error } = await rpc("dm_send", { _chat: id, _content: content });
       if (error) { fail("שגיאה בשליחת הודעה"); return false; }
-      await supabase.from("private_chats").update({ last_message_at: new Date().toISOString() }).eq("id", id);
       dmChannelRef.current?.send({ type: "broadcast", event: "new", payload: {} });
       loadChats();
     } else {
@@ -427,20 +411,20 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
 
   // Private chat creation
   const createChatWithUser = async (target: User) => {
-    const existing = chats.find(c => c.user1_code === target.code || c.user2_code === target.code);
+    const existing = chats.find(c => c.other_id === target.id);
     if (existing) { setShowNewChat(false); setSelectedKey(dmKey(existing.id)); return; }
-    const { data, error } = await supabase.from("private_chats").insert({ user1_code: userCode, user2_code: target.code, user1_name: userName, user2_name: target.name }).select().single();
+    const { data, error } = await rpc("dm_open", { _user: target.id });
     if (error || !data) { fail("שגיאה ביצירת צ׳אט"); return; }
     setShowNewChat(false); setSearchQuery("");
     await loadChats();
-    setSelectedKey(dmKey(data.id));
+    setSelectedKey(dmKey(data as string));
   };
 
   // Groups
-  const createGroup = async (name: string, emoji: string, memberCodes: string[]) => {
+  const createGroup = async (name: string, emoji: string, memberIds: string[]) => {
     const moderation = await filterContent(name.trim(), "chat", userCode);
     if (!moderation.allowed || !moderation.processedContent) { toast({ title: moderation.message || "שם הקבוצה לא אושר", variant: "destructive" }); return false; }
-    const { data, error } = await rpc("group_create", { _code: userCode, _name: moderation.processedContent, _emoji: emoji, _members: memberCodes });
+    const { data, error } = await rpc("group_create", { _code: userCode, _name: moderation.processedContent, _emoji: emoji, _members: memberIds });
     if (error) { fail("לא ניתן ליצור את הקבוצה", error); return false; }
     await loadGroups();
     setSelectedKey(groupKey(data as string));
@@ -457,19 +441,18 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
   };
 
   const conversations: Conversation[] = useMemo(() => {
-    const other = (c: Chat) => (c.user1_code === userCode ? c.user2_name : c.user1_name);
     const list: Conversation[] = [
-      ...chats.map(c => ({ id: dmKey(c.id), kind: "dm" as const, title: other(c), avatar: other(c).slice(0, 1), lastAt: c.last_message_at || c.created_at, unread: unread[dmKey(c.id)] || 0 })),
+      ...chats.map(c => ({ id: dmKey(c.id), kind: "dm" as const, title: c.other_name, avatar: c.other_name.slice(0, 1), lastAt: c.last_message_at || c.created_at, unread: unread[dmKey(c.id)] || 0 })),
       ...groups.map(g => ({ id: groupKey(g.group_id), kind: "group" as const, title: g.name, avatar: g.avatar_emoji, lastAt: g.last_message_at, unread: unread[groupKey(g.group_id)] || 0, subtitle: `${g.member_count} משתתפים` })),
     ];
     return list.sort((a, b) => b.lastAt.localeCompare(a.lastAt));
-  }, [chats, groups, unread, userCode]);
+  }, [chats, groups, unread]);
   const selected = conversations.find(c => c.id === selectedKey) || null;
   const selectedView = selected && selected.kind === "group" && members.length
     ? { ...selected, subtitle: members.map(m => (m.is_me ? "את/ה" : m.user_name)).join(", ") }
     : selected;
 
-  const pickUsers: PickUser[] = users.map(u => ({ code: u.code, name: u.name }));
+  const pickUsers: PickUser[] = users;
   const filteredUsers = users.filter(u => u.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
   return <>
@@ -492,9 +475,9 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
         <ScrollArea className="h-[300px]">
           <div className="space-y-1">
             {filteredUsers.length === 0 ? <p className="py-8 text-center text-muted-foreground">לא נמצאו משתמשים</p> : filteredUsers.map(user =>
-              <Button key={user.code} variant="ghost" className="h-14 w-full justify-start gap-3" onClick={() => createChatWithUser(user)}>
+              <Button key={user.id} variant="ghost" className="h-14 w-full justify-start gap-3" onClick={() => createChatWithUser(user)}>
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/20 font-semibold text-primary">{user.name.slice(0, 1)}</span>
-                <AnimatedUsername userCode={user.code}>{user.name}</AnimatedUsername><PremiumBadge userCode={user.code} />
+                <AnimatedUsername userId={user.id}>{user.name}</AnimatedUsername><PremiumBadge userId={user.id} />
               </Button>)}
           </div>
         </ScrollArea>
@@ -505,7 +488,7 @@ export const PrivateChats = ({ userCode, userName }: PrivateChatsProps) => {
       open={showInfo} onOpenChange={setShowInfo} title={currentGroup.name} emoji={currentGroup.avatar_emoji}
       amAdmin={currentGroup.is_admin} members={members} users={pickUsers}
       onRename={(name, emoji) => groupAction("group_update", { _name: name, _emoji: emoji }, "לא ניתן לעדכן את הקבוצה")}
-      onAdd={codes => groupAction("group_add_members", { _members: codes }, "לא ניתן להוסיף משתתפים")}
+      onAdd={ids => groupAction("group_add_members", { _members: ids }, "לא ניתן להוסיף משתתפים")}
       onRemove={async id => { await groupAction("group_remove_member", { _member: id }, "לא ניתן להסיר את המשתתף"); }}
       onSetAdmin={async (id, admin) => { await groupAction("group_set_admin", { _member: id, _admin: admin }, "לא ניתן לשנות הרשאות"); }}
       onLeave={async () => {

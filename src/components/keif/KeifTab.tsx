@@ -4,12 +4,7 @@ import { KeifLeaderboard } from "./KeifLeaderboard";
 import { playSound } from "@/lib/sounds";
 import { Coins, Trophy } from "lucide-react";
 
-interface KeifTabProps {
-  userCode: string;
-  userName: string;
-}
-
-export const KeifTab = ({ userCode, userName }: KeifTabProps) => {
+export const KeifTab = () => {
   const [subTab, setSubTab] = useState<"convert" | "leaderboard">("convert");
 
   const switchTab = (tab: "convert" | "leaderboard") => {
@@ -50,9 +45,9 @@ export const KeifTab = ({ userCode, userName }: KeifTabProps) => {
         style={{ animation: "fadeSlideIn 0.3s ease-out" }}
       >
         {subTab === "convert" ? (
-          <KeifConverter userCode={userCode} userName={userName} />
+          <KeifConverter />
         ) : (
-          <KeifLeaderboard userCode={userCode} />
+          <KeifLeaderboard />
         )}
       </div>
     </div>

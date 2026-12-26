@@ -5,15 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
+import { useAccount, withSession } from "@/lib/session";
 import * as THREE from "three";
 
 const READY_PLAYER_ME_EMBED_URL = "https://readyplayer.me/avatar?frameApi&clearCache";
 const STORAGE_KEY = "rpm_avatar_url";
 type CreatorStatus = "idle" | "loading" | "ready" | "error";
-
-interface Avatar3DTabProps {
-  userCode?: string;
-}
 
 const isValidAvatarUrl = (value: string) => {
   try {
@@ -85,7 +82,8 @@ function AvatarMesh({ url }: { url: string }) {
   );
 }
 
-export const Avatar3DTab = ({ userCode }: Avatar3DTabProps) => {
+export const Avatar3DTab = () => {
+  const userId = useAccount()?.id;
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() => {
     return localStorage.getItem(STORAGE_KEY);
   });
@@ -97,26 +95,26 @@ export const Avatar3DTab = ({ userCode }: Avatar3DTabProps) => {
     setAvatarUrl(url);
     localStorage.setItem(STORAGE_KEY, url);
 
-    if (userCode) {
+    if (userId) {
       try {
-        await (supabase as any)
+        await withSession((supabase as any)
           .from("user_avatars")
-          .upsert({ user_code: userCode, avatar_url: url }, { onConflict: "user_code" });
+          .upsert({ user_id: userId, avatar_url: url }, { onConflict: "user_id" }));
       } catch (error) {
         console.error("Error saving avatar:", error);
       }
     }
-  }, [userCode]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!userCode) return;
+    if (!userId) return;
 
     let active = true;
-    (supabase as any)
+    withSession((supabase as any)
       .from("user_avatars")
       .select("avatar_url")
-      .eq("user_code", userCode)
-      .maybeSingle()
+      .eq("user_id", userId)
+      .maybeSingle())
       .then(({ data }: { data: { avatar_url?: string } | null }) => {
         if (active && data?.avatar_url && isValidAvatarUrl(data.avatar_url)) {
           setAvatarUrl(data.avatar_url);
@@ -127,7 +125,7 @@ export const Avatar3DTab = ({ userCode }: Avatar3DTabProps) => {
     return () => {
       active = false;
     };
-  }, [userCode]);
+  }, [userId]);
 
   useEffect(() => {
     if (!creatorOpen) {

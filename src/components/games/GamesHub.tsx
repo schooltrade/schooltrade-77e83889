@@ -14,7 +14,7 @@ import { SnakeArcadeGame } from "@/components/games/free/SnakeArcadeGame";
 import { Puzzle2048Game } from "@/components/games/free/Puzzle2048Game";
 import { GameWithLeaderboard } from "@/components/games/free/GameWithLeaderboard";
 import { PremiumGameBadge } from "@/components/premium/PremiumGameBadge";
-import { isPremiumUser } from "@/lib/premium";
+import { useIsPremium } from "@/lib/premium";
 import { playSound } from "@/lib/sounds";
 
 interface GamesHubProps { userCode: string; userName: string }
@@ -37,7 +37,7 @@ const GAMES: GameItem[] = [
 
 export const GamesHub = ({ userCode, userName }: GamesHubProps) => {
   const [activeGame, setActiveGame] = useState<GameKey>("menu");
-  const isPremium = isPremiumUser(userCode);
+  const isPremium = useIsPremium();
   const openGame = (key: GameKey) => { playSound("enter"); setActiveGame(key); };
   const goBack = () => { playSound("tab"); setActiveGame("menu"); };
 
@@ -60,7 +60,7 @@ export const GamesHub = ({ userCode, userName }: GamesHubProps) => {
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           חזרה לרשימת המשחקים
         </button>
-        <PremiumGameBadge userCode={userCode} />
+        <PremiumGameBadge />
         <div className="page-enter">
           {isArcade ? renderArcade() : <>
             {activeGame === "snake" && <SnakeGame />}

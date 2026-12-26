@@ -1,13 +1,12 @@
 import { Badge } from "@/components/ui/badge";
+import { useBadges } from "@/lib/session";
 
 interface PremiumBadgeProps {
-  userCode: string;
+  userId?: string | null;
 }
 
-const PREMIUM_BADGE_CODES = ["161221063", "752025692"];
-
-export const PremiumBadge = ({ userCode }: PremiumBadgeProps) => {
-  const showBadge = PREMIUM_BADGE_CODES.includes(userCode);
+export const PremiumBadge = ({ userId }: PremiumBadgeProps) => {
+  const showBadge = useBadges(userId)?.has_club_badge;
 
   if (!showBadge) return null;
 

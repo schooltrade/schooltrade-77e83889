@@ -17,7 +17,7 @@ import { SchooltradeBot } from "@/components/premium/SchooltradeBot";
 import { Avatar3DTab } from "@/components/premium/Avatar3DTab";
 import { playSound } from "@/lib/sounds";
 
-interface PremiumClubTabProps { userCode: string; userName: string }
+interface PremiumClubTabProps { userCode: string }
 type PremiumGame = { key: string; label: string; desc: string; icon: LucideIcon };
 
 const PREMIUM_GAMES: PremiumGame[] = [
@@ -31,7 +31,7 @@ const PREMIUM_GAMES: PremiumGame[] = [
   { key: "shadowMissions", label: "משימות צללים", desc: "תפקידים, פריצות ובגידות", icon: LockKeyhole },
 ];
 
-export const PremiumClubTab = ({ userCode, userName }: PremiumClubTabProps) => {
+export const PremiumClubTab = ({ userCode }: PremiumClubTabProps) => {
   const [activeGame, setActiveGame] = useState<string | null>(null);
   const renderGame = () => {
     switch (activeGame) {
@@ -89,9 +89,9 @@ export const PremiumClubTab = ({ userCode, userName }: PremiumClubTabProps) => {
             </div>
           )}
         </TabsContent>
-        <TabsContent value="avatar" className="mt-6"><Avatar3DTab userCode={userCode} /></TabsContent>
+        <TabsContent value="avatar" className="mt-6"><Avatar3DTab /></TabsContent>
         <TabsContent value="bot" className="mt-6"><SchooltradeBot /></TabsContent>
-        <TabsContent value="chats" className="mt-6"><PrivateChats userCode={userCode} userName={userName} /></TabsContent>
+        <TabsContent value="chats" className="mt-6"><PrivateChats userCode={userCode} /></TabsContent>
         <TabsContent value="secret" className="mt-6"><SecretSection /></TabsContent>
       </Tabs>
     </div>

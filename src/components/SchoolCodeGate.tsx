@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Loader2, LockKeyhole } from "lucide-react";
 import { AuthLayout } from "@/components/AuthLayout";
 import { supabase } from "@/integrations/supabase/client";
+import { setSchoolCode } from "@/lib/session";
 
 interface SchoolCodeGateProps {
   onVerified: () => void;
@@ -43,7 +44,7 @@ export const SchoolCodeGate = ({ onVerified }: SchoolCodeGateProps) => {
     }
 
     setError("");
-    sessionStorage.setItem("schoolVerified", "true");
+    setSchoolCode(trimmed);
     onVerified();
   };
 

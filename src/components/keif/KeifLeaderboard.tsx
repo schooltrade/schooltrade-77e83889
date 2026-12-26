@@ -1,22 +1,20 @@
 import { formatKeifExact } from "@/lib/skins";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAccount, withSession } from "@/lib/session";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Coins, Trophy } from "lucide-react";
 
 interface LeaderboardEntry {
   id: string;
-  user_code: string;
+  user_id: string | null;
   user_name: string;
   total_keif: string;
 }
 
-interface KeifLeaderboardProps {
-  userCode: string;
-}
-
-export const KeifLeaderboard = ({ userCode }: KeifLeaderboardProps) => {
+export const KeifLeaderboard = () => {
+  const me = useAccount();
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -27,11 +25,11 @@ export const KeifLeaderboard = ({ userCode }: KeifLeaderboardProps) => {
   }, []);
 
   const fetchLeaderboard = async () => {
-    const { data } = await supabase
+    const { data } = await withSession(supabase
       .from("keif_balances")
-      .select("id, user_code, user_name, total_keif:total_keif::text")
+      .select("id, user_id, user_name, total_keif:total_keif::text")
       .order("total_keif", { ascending: false })
-      .limit(50);
+      .limit(50));
     setEntries((data as LeaderboardEntry[]) || []);
     setLoading(false);
   };
@@ -91,7 +89,7 @@ export const KeifLeaderboard = ({ userCode }: KeifLeaderboardProps) => {
           {entries.map((entry, idx) => {
             const rank = idx + 1;
             const style = getRankStyle(rank);
-            const isMe = entry.user_code === userCode;
+            const isMe = !!me && entry.user_id === me.id;
 
             return (
               <Card

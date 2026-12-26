@@ -1,6 +1,7 @@
 // Participant-checked gateway for chat media, voice receipts and persistent message deletion.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { sessionUser } from "../_shared/session.ts";
 
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -74,10 +75,9 @@ Deno.serve(async req => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "bad request" }, 400); }
-  const code = typeof body.code === "string" ? body.code : "";
-  if (!/^\d{9}$/.test(code)) return json({ error: "forbidden" }, 403);
-  const { data: user } = await db.from("users").select("code").eq("code", code).maybeSingle();
+  const user = await sessionUser(db, body.session);
   if (!user) return json({ error: "forbidden" }, 403);
+  const code = user.code;
 
   if (body.action === "upload") {
     const convo = String(body.convo || ""); const ext = TYPES[String(body.type || "")];

@@ -1,30 +1,32 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAccount, withSession } from "@/lib/session";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { Card } from "@/components/ui/card";
 import { Trophy } from "lucide-react";
 
 interface LeaderboardProps {
   gameKey: string;
-  currentUserCode?: string;
   limit?: number;
 }
 
 interface ScoreRow {
   id: string;
-  user_code: string;
+  user_id: string | null;
   user_name: string;
   score: number;
   created_at: string;
 }
 
-export const Leaderboard = ({ gameKey, currentUserCode, limit = 20 }: LeaderboardProps) => {
+export const Leaderboard = ({ gameKey, limit = 20 }: LeaderboardProps) => {
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const me = useAccount();
 
   const load = async () => {
     const { data } = await supabase
       .from("game_scores")
-      .select("*")
+      .select("id, user_id, user_name, score, created_at")
       .eq("game_key", gameKey)
       .order("score", { ascending: false })
       .limit(limit);
@@ -45,8 +47,8 @@ export const Leaderboard = ({ gameKey, currentUserCode, limit = 20 }: Leaderboar
   // Best per user
   const bestByUser = new Map<string, ScoreRow>();
   for (const s of scores) {
-    const cur = bestByUser.get(s.user_code);
-    if (!cur || s.score > cur.score) bestByUser.set(s.user_code, s);
+    const cur = bestByUser.get(s.user_id || s.id);
+    if (!cur || s.score > cur.score) bestByUser.set(s.user_id || s.id, s);
   }
   const ranked = Array.from(bestByUser.values()).sort((a, b) => b.score - a.score).slice(0, limit);
 
@@ -60,7 +62,7 @@ export const Leaderboard = ({ gameKey, currentUserCode, limit = 20 }: Leaderboar
       ) : (
         <ol className="space-y-1">
           {ranked.map((s, i) => {
-            const isMe = s.user_code === currentUserCode;
+            const isMe = !!me && s.user_id === me.id;
             const medal = `${i + 1}.`;
             return (
               <li key={s.id}
@@ -82,10 +84,10 @@ export const Leaderboard = ({ gameKey, currentUserCode, limit = 20 }: Leaderboar
   );
 };
 
-export const submitScore = async (gameKey: string, userCode: string, userName: string, score: number) => {
-  if (!userCode || !userName || score <= 0) return;
+export const submitScore = async (gameKey: string, score: number) => {
+  if (score <= 0) return;
   try {
-    await supabase.from("game_scores").insert({ game_key: gameKey, user_code: userCode, user_name: userName, score: Math.floor(score) });
+    await withSession(supabase.from("game_scores").insert({ game_key: gameKey, score: Math.floor(score) } as TablesInsert<"game_scores">));
   } catch (e) {
     console.error("submitScore error", e);
   }

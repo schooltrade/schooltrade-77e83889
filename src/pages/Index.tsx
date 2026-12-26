@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen, Bot, Coins, Crown, Gamepad2, Gift, HelpCircle, LayoutGrid,
-  LogOut, Menu, MessagesSquare, Newspaper, PlusCircle, Settings2, ShieldCheck,
+  Loader2, LogOut, Menu, MessagesSquare, Newspaper, PlusCircle, Settings2, ShieldCheck,
   ShoppingBag, Sparkles, X,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSchoolCode, restoreSession, sessionToken, signOut, useAccount } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import RegistrationForm from "@/components/RegistrationForm";
@@ -42,17 +42,15 @@ import { Brand } from "@/components/Brand";
 import { playSound } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
 
-const PREMIUM_USERS = ["161221063", "752025692", "426671703", "670194978"];
-
 type ViewType = "login" | "register" | "posts" | "create" | "admin" | "security" | "halloween" | "christmas" | "premiumClub" | "limitedChat" | "games" | "keif" | "schoolNews" | "books" | "shop" | "bot";
 type NavItem = { v: ViewType; label: string; icon: LucideIcon; hint?: string };
 
 const Index = () => {
-  const [user, setUser] = useState<{ code: string; name: string; role: string } | null>(null);
+  const user = useAccount();
   const [view, setView] = useState<ViewType>("login");
   const [mounted, setMounted] = useState(false);
-  const [dbPremium, setDbPremium] = useState(false);
-  const [schoolVerified, setSchoolVerified] = useState(() => sessionStorage.getItem("schoolVerified") === "true");
+  const [restoring, setRestoring] = useState(() => !!sessionToken());
+  const [schoolVerified, setSchoolVerified] = useState(() => !!getSchoolCode());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { isHalloweenActive } = useHalloween();
   const { isChristmasActive, isChristmasBackgroundOnly } = useChristmas();
@@ -74,79 +72,32 @@ const Index = () => {
     return () => clearTimeout(timer);
   }, []);
 
-  const AUTO_PREMIUM_CODES: Record<string, number | "permanent"> = {
-    "259406986": 14,
-    "779973275": 7,
-    "257313100": 7,
-    "541285226": "permanent",
-  };
-
-  const checkDbPremium = async (userCode: string) => {
+  const restore = useCallback(async () => {
+    setRestoring(true);
     try {
-      await supabase.rpc("expire_old_subscriptions");
-      const autoDuration = AUTO_PREMIUM_CODES[userCode];
-      if (autoDuration) {
-        const { data: userData } = await supabase.from("users").select("is_premium").eq("code", userCode).single();
-        if (!userData?.is_premium) {
-          if (autoDuration === "permanent") {
-            await supabase.from("users").update({ is_premium: true }).eq("code", userCode);
-          } else {
-            const expiresAt = new Date();
-            expiresAt.setDate(expiresAt.getDate() + autoDuration);
-            await supabase.from("users").update({ is_premium: true }).eq("code", userCode);
-            await supabase.from("subscriptions").insert({
-              user_code: userCode,
-              expires_at: expiresAt.toISOString(),
-              payment_provider: "auto_code",
-              transaction_id: userCode,
-              status: "active",
-            });
-          }
-        }
-      }
-      const { data } = await supabase.from("users").select("is_premium").eq("code", userCode).single();
-      setDbPremium(data?.is_premium || false);
-    } catch (error) {
-      console.error("Error checking premium:", error);
+      if (await restoreSession()) setView("posts");
+    } catch {
+      toast({ title: "שגיאת חיבור", description: "לא ניתן לשחזר את ההתחברות. רעננו את העמוד ונסו שוב.", variant: "destructive" });
+    } finally {
+      setRestoring(false);
     }
-  };
+  }, [toast]);
 
-  useEffect(() => {
-    const savedCode = sessionStorage.getItem("userCode");
-    const savedName = sessionStorage.getItem("userName");
-    const savedRole = sessionStorage.getItem("userRole");
-    if (savedCode && savedName) {
-      setUser({ code: savedCode, name: savedName, role: savedRole || "user" });
-      setView("posts");
-      checkDbPremium(savedCode);
-    }
-  }, []);
+  useEffect(() => { void restore(); }, [restore]);
 
-  const handleRegisterSuccess = (code: string, name: string) => {
-    setUser({ code, name, role: "user" });
-    sessionStorage.setItem("userCode", code);
-    sessionStorage.setItem("userName", name);
-    sessionStorage.setItem("userRole", "user");
+  const handleRegisterSuccess = (code: string) => {
     setView("posts");
     playSound("success");
     toast({ title: "רישום הצליח!", description: `הקוד שלך: ${code}` });
   };
 
-  const handleLoginSuccess = (code: string, name: string, role: string) => {
-    setUser({ code, name, role });
-    sessionStorage.setItem("userCode", code);
-    sessionStorage.setItem("userName", name);
-    sessionStorage.setItem("userRole", role);
+  const handleLoginSuccess = () => {
     setView("posts");
     playSound("enter");
-    checkDbPremium(code);
   };
 
   const handleLogout = () => {
-    setUser(null);
-    sessionStorage.removeItem("userCode");
-    sessionStorage.removeItem("userName");
-    sessionStorage.removeItem("userRole");
+    signOut();
     setMobileNavOpen(false);
     setView("login");
     toast({ title: "התנתקת בהצלחה" });
@@ -162,8 +113,8 @@ const Index = () => {
     });
   };
 
-  const isAdmin = user?.code === "admin" || user?.code === "michaelrodov" || user?.role === "admin";
-  const isPremiumUser = PREMIUM_USERS.includes(user?.code || "") || dbPremium;
+  const isAdmin = !!user?.isAdmin;
+  const isPremiumUser = !!user?.isPremium;
 
   const navigation: NavItem[] = [
     { v: "posts", label: "המודעות שלי", icon: LayoutGrid, hint: "לוח בית הספר" },
@@ -217,7 +168,9 @@ const Index = () => {
       {user && isChristmasActive && <ChristmasCountdown />}
 
       {!user ? (
-        !schoolVerified ? (
+        restoring ? (
+          <div className="grid min-h-[100dvh] place-items-center" role="status" aria-label="טוען"><Loader2 className="h-9 w-9 animate-spin text-primary" aria-hidden="true" /></div>
+        ) : !schoolVerified ? (
           <div data-tour="school-gate"><SchoolCodeGate onVerified={() => setSchoolVerified(true)} /></div>
         ) : (
           <AuthLayout
@@ -255,10 +208,10 @@ const Index = () => {
               <Brand iconClassName="h-10 w-10" wordmarkClassName="hidden text-xl sm:block" />
               <div className="mr-auto flex items-center gap-1.5 sm:gap-3">
                 <div className="hidden items-center gap-2 rounded-full border border-border/60 bg-card/45 px-3 py-1.5 md:flex">
-                  <SkinAvatar userCode={user.code} size={26} />
-                  <AnimatedUsername userCode={user.code}><strong className="text-sm">{user.name}</strong></AnimatedUsername>
-                  <PremiumBadge userCode={user.code} />
-                  <VerifiedBadge userCode={user.code} />
+                  <SkinAvatar userId={user.id} size={26} />
+                  <AnimatedUsername userId={user.id}><strong className="text-sm">{user.name}</strong></AnimatedUsername>
+                  <PremiumBadge userId={user.id} />
+                  <VerifiedBadge userId={user.id} />
                 </div>
                 <Button variant="ghost" size="sm" data-tour="help-button" onClick={() => setTourOpen(true)} className="h-10 gap-2 rounded-full px-3 text-muted-foreground">
                   <HelpCircle className="h-4 w-4" aria-hidden="true" /><span className="hidden sm:inline">הדרכה</span>
@@ -286,18 +239,18 @@ const Index = () => {
 
             <main className="min-w-0 px-4 pb-28 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-12 xl:px-10">
               <div key={view} className="page-enter mx-auto min-w-0 max-w-[1380px]">
-                {view === "posts" && <PostsList userCode={user.code} userName={user.name} isAdmin={isAdmin} />}
-                {view === "create" && <CreatePost userCode={user.code} userName={user.name} onSuccess={() => switchView("posts")} />}
+                {view === "posts" && <PostsList userId={user.id} isAdmin={isAdmin} />}
+                {view === "create" && <CreatePost userCode={user.code} onSuccess={() => switchView("posts")} />}
                 {view === "admin" && isAdmin && <AdminPanel currentUserCode={user.code} />}
                 {view === "security" && isAdmin && <SecurityPanel />}
                 {view === "halloween" && isHalloweenActive && <HalloweenTabs />}
                 {view === "christmas" && isChristmasActive && <ChristmasTabs />}
                 {view === "games" && <GamesHub userCode={user.code} userName={user.name} />}
-                {view === "keif" && <KeifTab userCode={user.code} userName={user.name} />}
-                {view === "premiumClub" && isPremiumUser && <PremiumClubTab userCode={user.code} userName={user.name} />}
-                {view === "limitedChat" && canUseMessaging(user) && <PrivateChats userCode={user.code} userName={user.name} />}
+                {view === "keif" && <KeifTab />}
+                {view === "premiumClub" && isPremiumUser && <PremiumClubTab userCode={user.code} />}
+                {view === "limitedChat" && canUseMessaging(user) && <PrivateChats userCode={user.code} />}
                 {view === "bot" && canUseMessaging(user) && <SchooltradeBot />}
-                {view === "schoolNews" && <SchoolNews userCode={user.code} userName={user.name} />}
+                {view === "schoolNews" && <SchoolNews />}
                 {view === "shop" && <ShopTab userCode={user.code} userName={user.name} />}
                 {view === "books" && <BooksTab userCode={user.code} userName={user.name} />}
               </div>
@@ -326,9 +279,9 @@ const Index = () => {
                   <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setMobileNavOpen(false)} aria-label="סגור תפריט"><X className="h-5 w-5" /></Button>
                 </div>
                 <div className="mt-5 flex items-center gap-3 rounded-2xl border border-border/60 bg-card/55 p-3">
-                  <SkinAvatar userCode={user.code} size={38} />
-                  <div className="min-w-0 flex-1"><AnimatedUsername userCode={user.code}><strong>{user.name}</strong></AnimatedUsername><p className="text-xs text-muted-foreground"><bdi dir="ltr">{user.code}</bdi></p></div>
-                  <PremiumBadge userCode={user.code} /><VerifiedBadge userCode={user.code} />
+                  <SkinAvatar userId={user.id} size={38} />
+                  <div className="min-w-0 flex-1"><AnimatedUsername userId={user.id}><strong>{user.name}</strong></AnimatedUsername><p className="text-xs text-muted-foreground"><bdi dir="ltr">{user.code}</bdi></p></div>
+                  <PremiumBadge userId={user.id} /><VerifiedBadge userId={user.id} />
                 </div>
                 <nav className="mt-5 min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="כל האזורים">
                   {navigation.map((item) => <NavBtn key={item.v} item={item} compact />)}
