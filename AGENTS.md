@@ -9,7 +9,7 @@
 - Crypto Game progress lives only in `crypto_game_states`, keyed by `users.id` resolved server-side from the session token in the `crypto-game` function; the browser never stores or uploads progress. One source of truth across devices.
 
 - Extend the existing Books tab with modules under src/components/books and shared pure book helpers under supabase/functions/_shared; keep catalog-only titles distinct from readable text to avoid unauthorized copies.
-- Library private reads and writes resolve a verified account ID server-side, never a supplied code; keep these features on hold while code-only sign-in remains unchanged.
+- Library private reads and writes resolve the existing server-issued session through _shared/session.ts, never a supplied code; preserve the current sign-in experience.
 - Chat media focus lives in mediaFocus; optional UI sounds must check it before creating audio contexts, so playback keeps focus.
 - Identity is the server-issued session token, never a supplied personal code: `sign_in`/`sign_up` issue it, database calls send it with `withSession` (`src/lib/session.ts`), RLS and functions resolve it with `app_user_id()`/`app_require_self()`, and edge functions with `_shared/session.ts`. A code from the browser can be anyone's.
 - Personal codes are the sign-in secret: never select, return, log or hard-code them for anyone but their owner or an admin; reference people by `users.id` and keep special account markers as `users` columns. New tables with a code column get column-level grants without it.

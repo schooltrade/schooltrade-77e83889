@@ -1,11 +1,13 @@
 // Library service: community/original books, reading state, reviews, images and translations.
 // Public reading is anonymous; personal operations require an existing verified account ID.
-// The owner chose unchanged code sign-in, so personal features stay on hold.
+// Existing Schooltrade sessions authorize personal operations without changing sign-in.
 import { z } from "npm:zod@3.25.76";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.76.1";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { streamResponse, GatewayError } from "npm:@lovable.dev/ai-gateway@0.2.1";
+import { streamResponse, GatewayError } from "npm:@lovable.dev/ai-gateway@0.4.1";
 import type {} from "../_shared/ai-gateway/models.d.ts";
+import { sessionUser } from "../_shared/session.ts";
+import { translationInput, validTranslation } from "../_shared/bookTranslation.ts";
 import { countWords, sanitizeBookHtml, segmentChapter, sha256, stripTags, textToChapters, type BookChapter } from "../_shared/bookHtml.ts";
 
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
@@ -87,26 +89,33 @@ async function translateSegment(key: string, lang: string, chapter: number, segm
   const segments = segmentChapter(ch.html);
   const source = segments[segment];
   if (source === undefined) return fail("קטע לא קיים");
-  const hash = await sha256(source);
+  const input = translationInput(ch.title, source, segment);
+  const hash = await sha256(input);
   const { data: saved } = await db.from("book_translations").select("content,source_hash").eq("book_key", key).eq("language", lang).eq("chapter", chapter).eq("segment", segment).maybeSingle();
   if (saved && saved.source_hash === hash) return json({ content: saved.content, cached: true, segments: segments.length });
   let out = "";
+  let completed = false;
   try {
     const stream = await streamResponse({
       model: "openai/gpt-6-astra",
       instructions: `You translate children's books into ${LANGS[lang]}. Input is an HTML fragment. Translate only the human-readable text into natural, age-appropriate ${LANGS[lang]}. Keep every HTML tag, attribute, image and their order exactly as given. Do not add, remove, summarize or explain anything. Reply with the translated HTML only, no code fences.`,
-      input: (ch.title && segment === 0 ? `<h2 data-chapter-title>${ch.title.replace(/</g, "&lt;")}</h2>` : "") + source,
+      input,
     });
-    for await (const ev of stream) if (ev.type === "response.output_text.delta") out += ev.delta;
+    for await (const ev of stream) {
+      if (ev.type === "response.output_text.delta") out += ev.delta;
+      if (ev.type === "response.completed") completed = ev.response.status === "completed";
+      if (ev.type === "response.refusal.delta") throw new Error("Translation refused");
+    }
   } catch (e) {
     console.error("translate", e instanceof GatewayError ? `${e.code} ${e.httpStatus}` : e);
     const status = e instanceof GatewayError && e.httpStatus === 402 ? 402 : e instanceof GatewayError && e.httpStatus === 429 ? 429 : 502;
     return fail(status === 402 ? "שירות התרגום אינו זמין כרגע (נגמרה מכסת השימוש)." : status === 429 ? "יותר מדי בקשות תרגום כרגע. נסו שוב בעוד דקה." : "התרגום של הקטע נכשל. נסו שוב.", status);
   }
   out = out.replace(/^```(?:html)?\s*/i, "").replace(/```\s*$/, "").trim();
-  if (!out) return fail("התרגום חזר ריק. נסו שוב.", 502);
+  if (!completed || !validTranslation(input, out)) return fail("התרגום לא הושלם או שהמבנה השתנה. הקטע לא נשמר; נסו שוב.", 502);
   const clean = sanitizeBookHtml(out);
-  await db.from("book_translations").upsert({ book_key: key, language: lang, chapter, segment, content: clean, source_hash: hash });
+  const { error: saveError } = await db.from("book_translations").upsert({ book_key: key, language: lang, chapter, segment, content: clean, source_hash: hash });
+  if (saveError) throw saveError;
   return json({ content: clean, cached: false, segments: segments.length });
 }
 
@@ -129,18 +138,10 @@ Deno.serve(async (req) => {
     body = parsed.data;
   } catch { return fail("בקשה לא תקינה"); }
   const action = str(body.action, 40);
-  let code = "";
-  let user: { code: string; name: string } | null = null;
-  const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-  if (token) {
-    const { data: verified } = await db.auth.getUser(token);
-    if (verified?.user) {
-      const { data: account } = await db.from("users").select("code,name").eq("id", verified.user.id).maybeSingle();
-      if (account) { user = account; code = account.code; }
-    }
-  }
+  const user = await sessionUser(db, req.headers.get("x-schooltrade-session") || body.sessionToken);
+  const code = user?.code || "";
   const publicActions = new Set(["library", "content", "reviews"]);
-  if (!publicActions.has(action) && !user) return fail("נדרש חשבון מאומת לשמירת מידע אישי. הכניסה בקוד בלבד אינה מאמתת בעלות.", 401);
+  if (!publicActions.has(action) && !user) return fail("הכניסה פגה. היכנסו שוב כדי לשמור או לתרגם.", 401);
   const key = str(body.bookKey, 80);
   if (key && !KEY.test(key)) return fail("ספר לא תקין");
 
@@ -153,7 +154,7 @@ Deno.serve(async (req) => {
       }
       case "mine": {
         const { data } = await db.from("books").select(META).eq("author_code", code).order("updated_at", { ascending: false }).limit(200);
-        return json({ books: data || [] });
+        return json({ books: (data || []).map(({ author_code, ...b }) => ({ ...b, mine: true })) });
       }
       case "content": {
         const book = await readable(key, code);
@@ -163,7 +164,8 @@ Deno.serve(async (req) => {
       case "editBook": {
         const { data } = await db.from("books").select(`${META},chapters,content`).eq("id", str(body.id, 36)).eq("author_code", code).maybeSingle();
         if (!data) return fail("הספר לא נמצא", 404);
-        return json({ book: data });
+        const { author_code: _secret, ...book } = data;
+        return json({ book });
       }
       case "saveBook": {
         const id = str(body.id, 36);
@@ -287,13 +289,21 @@ Deno.serve(async (req) => {
         if (!book) return fail("אין הרשאה לתרגם את הספר הזה", 403);
         if (!book.translatable) return fail("נדרשת רשות המחבר לתרגום הספר", 403);
         const plan = book.chapters.map((c) => segmentChapter(c.html).length);
-        const { data } = await db.from("book_translations").select("chapter,segment,content").eq("book_key", key).eq("language", lang).limit(5000);
-        return json({ plan, saved: data || [] });
+        const { data } = await db.from("book_translations").select("chapter,segment,content,source_hash").eq("book_key", key).eq("language", lang).order("chapter").order("segment");
+        const saved = [];
+        for (const part of data || []) {
+          const ch = book.chapters[part.chapter];
+          const source = ch && segmentChapter(ch.html)[part.segment];
+          if (source !== undefined && part.source_hash === await sha256(translationInput(ch.title, source, part.segment))) saved.push({ chapter: part.chapter, segment: part.segment, content: part.content });
+        }
+        return json({ plan, saved });
       }
       case "translateSegment": {
         const lang = str(body.language, 5);
         if (!LANGS[lang]) return fail("שפה לא נתמכת");
-        return await translateSegment(key, lang, Math.floor(Number(body.chapter)), Math.floor(Number(body.segment)), code);
+        const chapter = Number(body.chapter), segment = Number(body.segment);
+        if (!Number.isInteger(chapter) || chapter < 0 || !Number.isInteger(segment) || segment < 0) return fail("פרק או קטע לא תקינים");
+        return await translateSegment(key, lang, chapter, segment, code);
       }
       default:
         return fail("פעולה לא מוכרת");

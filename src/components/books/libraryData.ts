@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { booksApi } from "@/lib/books/api";
 import { CATALOG, type LibraryBook } from "@/lib/books/catalog";
 import { minutesFor } from "@/lib/books/format";
@@ -29,9 +29,25 @@ export function useLibrary(code: string) {
   return { books, stats: q.data?.stats || {}, isLoading: q.isLoading, error: q.error as Error | null, refetch: q.refetch };
 }
 
-// Private synchronization is deliberately held while Schooltrade keeps code-only sign-in.
-export function useShelf(_code: string) {
-  return { states: [] as ShelfState[], days: [] as string[], collections: [] as string[], byKey: {} as Record<string, ShelfState> };
+export function useShelf(code: string) {
+  const client = useQueryClient();
+  const queryKey = ["books", "shelf", code];
+  const [error, setError] = useState<string | null>(null);
+  const queue = useRef(Promise.resolve());
+  const q = useQuery({ queryKey, queryFn: async () => {
+    const res = await booksApi<{ states: ShelfState[]; profile: { collections: string[]; reading_days: string[] } }>(code, "shelf");
+    return { states: res.states, days: res.profile.reading_days, collections: res.profile.collections } as ShelfData;
+  }, staleTime: 30_000 });
+  const data = q.data || emptyShelf();
+  const patch = (book: LibraryBook, change: Record<string, unknown>) => {
+    const update = { ...change, bookMeta: metaFor(book) };
+    client.setQueryData<ShelfData>(queryKey, (old) => applyShelfPatch(old || emptyShelf(), book.key, update, new Date().toISOString()));
+    queue.current = queue.current.catch(() => {}).then(async () => {
+      try { await booksApi(code, "saveState", { bookKey: book.key, patch: update }); setError(null); }
+      catch (e) { setError((e as Error).message); }
+    });
+  };
+  return { ...data, byKey: Object.fromEntries(data.states.map((s) => [s.book_key, s])), patch, isLoading: q.isLoading, error: error || q.error?.message, refetch: q.refetch };
 }
 
 export const metaFor = (b: LibraryBook) => ({ title: b.title, author: b.author, genres: b.genres, coverUrl: b.coverUrl, coverStyle: b.coverStyle });

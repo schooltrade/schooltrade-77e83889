@@ -1,10 +1,11 @@
+import { sessionToken } from "@/lib/session";
 import { supabase } from "@/integrations/supabase/client";
 
 export class BooksApiError extends Error { status?: number; constructor(m: string, s?: number) { super(m); this.status = s; } }
 
-/** Calls the library service; the signed-in Schooltrade code identifies the reader. */
+/** Calls the library service; the server resolves the reader from its existing private session. */
 export async function booksApi<T = any>(code: string, action: string, payload: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase.functions.invoke("books-api", { body: { action, code, ...payload } });
+  const { data, error } = await supabase.functions.invoke("books-api", { headers: { "x-schooltrade-session": sessionToken() }, body: { ...payload, action } });
   if (error) {
     let message = "החיבור לספרייה נכשל. בדקו את האינטרנט ונסו שוב.";
     let status: number | undefined;

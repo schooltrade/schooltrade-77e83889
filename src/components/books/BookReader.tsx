@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, Highlighter, Languages, List, Loader2, Maximize, PartyPopper, RotateCcw, Search, Settings2, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { booksApi } from "@/lib/books/api";
+import { booksApi, BooksApiError } from "@/lib/books/api";
 import { LANGUAGES, languageDir, languageLabel, type LibraryBook } from "@/lib/books/catalog";
 import { BOOK_FONTS, MARKER_COLORS, pageForPosition, paginate, pageBudget, READER_THEMES, sanitizeBookHtml, stripTags, type BookChapter } from "@/lib/books/format";
 import type { Bookmark as Mark, Highlight, ShelfState } from "@/lib/books/progress";
+import { PageTurn } from "./PageTurn";
 import { playSound } from "@/lib/sounds";
 
 interface Props { book: LibraryBook; code: string; onClose: () => void; previewChapters?: BookChapter[]; state?: ShelfState; onSave?: (patch: Record<string, unknown>) => void }
@@ -59,8 +60,9 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
   const swipedAt = useRef(0);
   const restored = useRef(false);
   const alive = useRef(true);
+  const turning = useRef(false);
   const stop = useRef(false);
-  useEffect(() => () => { alive.current = false; stop.current = true; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; stop.current = true; }; }, []);
 
   // ---- Translation: chapter by chapter, saved on the server so nobody repeats finished parts ----
   const translatedChapters = useMemo(() => {
@@ -100,11 +102,12 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
             const res = await booksApi<{ content: string }>(code, "translateSegment", { bookKey: book.key, language: lang, chapter, segment });
             if (alive.current) setTr((old) => old && old.lang === lang ? { ...old, parts: { ...old.parts, [key]: res.content } } : old);
           } catch (e) {
+            if (e instanceof BooksApiError && [401, 402, 403, 429].includes(e.status || 0)) stop.current = true;
             if (alive.current) setTr((old) => old && old.lang === lang ? { ...old, failed: [...old.failed, key], error: (e as Error).message } : old);
           }
         }
       };
-      await Promise.all([worker(), worker(), worker()]);
+      await worker();
       if (alive.current) setTr((old) => old && old.lang === lang ? { ...old, running: false } : old);
     } catch (e) {
       if (alive.current) setTr({ lang, running: false, total: 0, parts: {}, failed: [], plan: [], error: (e as Error).message });
@@ -133,15 +136,14 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
   useEffect(() => {
     if (!current || !save.current || !restored.current || previewChapters) return;
     maxPage.current = Math.max(maxPage.current, page + 1);
-    const timer = setTimeout(() => save.current?.({ position: { chapter: current.chapter, block: current.firstBlock }, progress: (page + 1) / pages.length, pagesRead: maxPage.current }), 500);
-    return () => clearTimeout(timer);
+    save.current?.({ position: { chapter: current.chapter, block: current.firstBlock }, progress: (page + 1) / pages.length, pagesRead: maxPage.current });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, current?.chapter, current?.firstBlock, pages.length]);
 
   const turn = useCallback((n: number) => {
-    if (flip || n < 0 || n >= pages.length || n === page) return;
+    if (turning.current || n < 0 || n >= pages.length || n === page) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefs.animate && !reduce && Math.abs(n - page) === 1) { setFlip({ page, way: `flip-${n > page ? "next" : "prev"}-${dir}` }); setTimeout(() => alive.current && setFlip(null), 700); }
+    if (prefs.animate && !reduce && Math.abs(n - page) === 1) { turning.current = true; setFlip({ page, way: `flip-${n > page ? "next" : "prev"}-${dir}` }); }
     setSelected(""); setPage(n);
     if ((shell.current?.getBoundingClientRect().top ?? 0) < 0) shell.current?.scrollIntoView({ block: "start" });
   }, [flip, pages.length, page, prefs.animate, dir]);
@@ -194,6 +196,9 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
     </div>;
   };
   const done = tr ? Object.keys(tr.parts).length : 0;
+  const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 1100px)").matches);
+  useEffect(() => { const m = window.matchMedia("(min-width: 1100px)"); const update = () => setDesktop(m.matches); m.addEventListener("change", update); return () => m.removeEventListener("change", update); }, []);
+  const spread = desktop && prefs.width === "wide";
   const widthClass = prefs.width === "narrow" ? "max-w-xl" : prefs.width === "wide" ? "max-w-4xl" : "max-w-2xl";
   const field = "mt-2 w-full rounded-lg border border-border bg-card p-2";
   const toggle = (p: typeof panel) => setPanel((old) => old === p ? "" : p);
@@ -237,7 +242,7 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
         <button className="text-start" onClick={() => goHighlight(h)}><span className="rounded px-1 text-background" style={{ backgroundColor: h.color }}>{h.text.slice(0, 140)}</span></button>
         <div className="mt-1 flex gap-1"><Input aria-label="הערה אישית" defaultValue={h.note} placeholder="הערה אישית" onBlur={(e) => e.target.value !== h.note && onSave?.({ highlights: highlights.map((x) => x.id === h.id ? { ...x, note: e.target.value.slice(0, 2000) } : x) })} /><Button variant="ghost" size="icon" aria-label="מחיקת הדגשה" onClick={() => onSave?.({ highlights: highlights.filter((x) => x.id !== h.id) })}><Trash2 className="h-4 w-4" /></Button></div>
       </div>)}</div> : <p className="text-sm text-muted-foreground">סמנו טקסט בעמוד כדי להדגיש אותו ולהוסיף הערה.</p>}</div>
-      <p className="text-xs text-muted-foreground sm:col-span-2">הסימניות וההערות פרטיות ונשמרות רק במכשיר הזה.</p>
+      <p className="text-xs text-muted-foreground sm:col-span-2">הסימניות וההערות פרטיות ונשמרות בחשבון שלכם.</p>
     </section>}
 
     {panel === "translate" && <section className="surface-panel space-y-3 p-4" aria-label="תרגום הספר">
@@ -258,7 +263,7 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
     {!q.isLoading && !q.error && !pages.length && <div className="surface-panel p-10 text-center text-muted-foreground">בספר הזה עדיין אין טקסט.</div>}
 
     {current && <>
-      <div className={`relative mx-auto ${widthClass}`} style={{ perspective: "1800px" }}
+      <div className={`relative mx-auto ${spread ? "reader-spread" : widthClass}`} style={{ perspective: "1800px" }}
         onMouseUp={readSelection} onTouchStart={(e) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
         onTouchEnd={(e) => { const t = touch.current; touch.current = null; readSelection(); if (!t) return; const dx = e.changedTouches[0].clientX - t.x; const dy = e.changedTouches[0].clientY - t.y; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && !window.getSelection()?.toString()) { swipedAt.current = Date.now(); turn(page + (dx > 0 ? 1 : -1) * (dir === "rtl" ? 1 : -1)); } }}
         onClick={(e) => {
@@ -266,8 +271,9 @@ export function BookReader({ book, code, onClose, previewChapters, state, onSave
           const box = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - box.left) / box.width;
           if (x < 0.22) turn(page + (dir === "rtl" ? 1 : -1)); else if (x > 0.78) turn(page + (dir === "rtl" ? -1 : 1));
         }}>
-        <div data-testid="book-page">{paper(page, true)}</div>
-        {flip && <div className={`page-flip ${flip.way}`} aria-hidden>{paper(flip.page, false)}</div>}
+        <div className="relative" data-testid="book-page">{paper(page, true)}
+        {flip && <PageTurn way={flip.way} onEnd={() => { turning.current = false; setFlip(null); }}>{paper(flip.page, false)}</PageTurn>}</div>
+        {spread && <div aria-label="העמוד הבא בתצוגה כפולה">{paper(page + 1, false)}</div>}
       </div>
       {selected && <div className="surface-panel sticky bottom-2 z-10 mx-auto flex max-w-2xl flex-wrap items-center gap-2 p-3" role="group" aria-label="הדגשת הטקסט שנבחר">
         <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="הערה פרטית (לא חובה)" aria-label="הערה פרטית" className="min-w-40 flex-1" />

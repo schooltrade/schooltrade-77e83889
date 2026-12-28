@@ -78,3 +78,9 @@
 - [x] Hide personal codes from everyone but their owner and admins; remove hard-coded codes from the app.
 - [ ] Learning and arcade points are played in the browser: conversion is capped per day but not provably earned (needs server-run games; owner decision).
 - [ ] New personal codes for accounts whose old codes were publicly readable (owner decision).
+
+## Current Books fixes
+- [ ] Persist five unique original covers without replacing existing covers.
+- [ ] Connect Books to current private sessions; verify saved positions/bookmarks and genuine whole-book translation.
+- [ ] Verify legally available third-party reading inside Schooltrade and explicit unavailable catalog labels.
+- [ ] Add curved 3D paper turns, RTL/LTR controls and animation-off option; check desktop/mobile.
