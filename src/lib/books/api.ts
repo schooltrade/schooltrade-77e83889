@@ -5,7 +5,7 @@ export class BooksApiError extends Error { status?: number; constructor(m: strin
 
 /** Calls the library service; the server resolves the reader from its existing private session. */
 export async function booksApi<T = any>(code: string, action: string, payload: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase.functions.invoke("books-api", { headers: { "x-schooltrade-session": sessionToken() }, body: { ...payload, action } });
+  const { data, error } = await supabase.functions.invoke("books-api", { body: { ...payload, action, sessionToken: sessionToken() } });
   if (error) {
     let message = "החיבור לספרייה נכשל. בדקו את האינטרנט ונסו שוב.";
     let status: number | undefined;
