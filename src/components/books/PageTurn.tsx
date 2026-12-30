@@ -26,7 +26,7 @@ export function PageTurn({ children, way, onEnd }: { children: ReactNode; way: s
         const left = right ? width - x - width / strips.length : x;
         strip.style.transform = `translate3d(${left}px,0,${z}px) rotateY(${sign * angle}rad)`;
         strip.style.transformOrigin = right ? "right center" : "left center";
-        strip.style.setProperty("--sheet-shade", String(Math.sin(Math.PI * t) * (0.08 + k / strips.length * 0.25)));
+        strip.style.setProperty("--sheet-shade", String(Math.sin(Math.PI * t) * (0.035 + k / strips.length * 0.06)));
         x += Math.cos(angle) * width / strips.length;
         z += Math.sin(angle) * width / strips.length;
       }
