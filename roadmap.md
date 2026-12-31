@@ -80,7 +80,8 @@
 - [ ] New personal codes for accounts whose old codes were publicly readable (owner decision).
 
 ## Current Books fixes
-- [ ] Persist five unique original covers without replacing existing covers.
-- [ ] Connect Books to current private sessions; verify saved positions/bookmarks and genuine whole-book translation.
-- [ ] Verify legally available third-party reading inside Schooltrade and explicit unavailable catalog labels.
-- [ ] Add curved 3D paper turns, RTL/LTR controls and animation-off option; check desktop/mobile.
+- [x] Persist five unique original covers without replacing existing covers; all five loaded in the actual reader library.
+- [x] Connect Books to current private sessions; verify saved positions/bookmarks after refresh and a genuine three-chapter translation in Cloud.
+- [x] Verify real Alice in Wonderland text inside Schooltrade, unchanged app URL, unavailable catalog rejection and translation error/retry.
+- [x] Add curved 3D paper turns, RTL/LTR controls and animation-off option; desktop/mobile-sized checks passed and a mid-turn frame inspected. Physical iPhone/Android remain untested.
+- [ ] Import authorized EPUB content and illustrations; awaiting licensed/public-domain source files from the owner.
