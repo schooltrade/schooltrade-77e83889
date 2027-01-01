@@ -7,6 +7,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { streamResponse, GatewayError } from "npm:@lovable.dev/ai-gateway@0.4.1";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { sessionUser } from "../_shared/session.ts";
+import { hebrewSource, cleanHebrewText } from "../_shared/hebrewBooks.ts";
 import { translationInput, validTranslation } from "../_shared/bookTranslation.ts";
 import { countWords, sanitizeBookHtml, segmentChapter, sha256, stripTags, textToChapters, type BookChapter } from "../_shared/bookHtml.ts";
 
@@ -16,7 +17,7 @@ const BUCKET = "book-images";
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const fail = (error: string, status = 400) => json({ error }, status);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const KEY = /^(db:[0-9a-f-]{36}|pg:\d{1,6}|cat:[a-z0-9-]{1,60})$/;
+const KEY = /^(db:[0-9a-f-]{36}|pg:\d{1,6}|by:\d{1,6}|cat:[a-z0-9-]{1,60})$/;
 const IMG_PATH = /^[0-9a-f-]{36}\.(jpg|png|webp|gif)$/;
 const LANGS: Record<string, string> = { he: "Hebrew", en: "English", ar: "Arabic", ru: "Russian", fr: "French", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", zh: "Simplified Chinese", ja: "Japanese", ko: "Korean", uk: "Ukrainian", tr: "Turkish", hi: "Hindi", nl: "Dutch", pl: "Polish", am: "Amharic", fa: "Persian", sv: "Swedish" };
 const META = "id,title,author_name,author_code,description,genre,language,age_group,series,cover_url,cover_style,font,word_count,status,is_public,is_official,created_at,updated_at";
@@ -43,6 +44,20 @@ async function gutenberg(id: string) {
 
 /** Full text for a key the caller may read, or null. Catalog entries never have text. */
 async function readable(key: string, code: string) {
+  if (key.startsWith("by:")) {
+    const source = hebrewSource(key);
+    if (!source) return null;
+    let cached = chapterCache.get(key);
+    if (!cached || Date.now() - cached.at >= 3_600_000) {
+      const response = await fetch(source, { signal: AbortSignal.timeout(20_000) });
+      if (!response.ok) throw new Error("Hebrew source unavailable");
+      const text = cleanHebrewText(await response.text());
+      if (text.length < 100) throw new Error("Hebrew source empty");
+      cached = { at: Date.now(), chapters: textToChapters(text), title: "" };
+      chapterCache.set(key, cached);
+    }
+    return { chapters: cached.chapters, language: "he", translatable: true, row: null };
+  }
   if (key.startsWith("pg:")) return { chapters: (await gutenberg(key.slice(3))).chapters, language: "en", translatable: true, row: null };
   if (!key.startsWith("db:")) return null;
   const { data: row } = await db.from("books").select(`${META},chapters,content`).eq("id", key.slice(3)).maybeSingle();

@@ -84,4 +84,8 @@
 - [x] Connect Books to current private sessions; verify saved positions/bookmarks after refresh and a genuine three-chapter translation in Cloud.
 - [x] Verify real Alice in Wonderland text inside Schooltrade, unchanged app URL, unavailable catalog rejection and translation error/retry.
 - [x] Add curved 3D paper turns, RTL/LTR controls and animation-off option; desktop/mobile-sized checks passed and a mid-turn frame inspected. Physical iPhone/Android remain untested.
-- [ ] Import authorized EPUB content and illustrations; awaiting licensed/public-domain source files from the owner.
+- [ ] Import licensed EPUBs and illustrations only if supplied; owner has no files and requested free sources instead.
+
+## Free reading sources
+- [x] Add eight verified public-domain Hebrew editions inside the current reader; preserve every existing title.
+- [x] Verify all eight live sources, internal RTL reading/page turning, mobile overflow and catalog-only protection; 71 tests passed.

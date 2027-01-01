@@ -29,6 +29,7 @@ export function BooksTab({ userCode, userName }: { userCode: string; userName: s
         {opened.ageNote && <p className="text-sm text-muted-foreground">{opened.ageNote}</p>}
         {opened.availability === "full" ? <Button size="lg" className="gap-2" onClick={() => setReader({ book: opened })}><BookOpen className="h-5 w-5" />התחלת קריאה</Button> : <><p className="text-sm text-muted-foreground">זהו ספר מוגן בזכויות יוצרים. ניתן למצוא מהדורה מורשית בחנות או בספרייה; איננו מציגים כאן את הטקסט המלא.</p></>}
         {opened.source === "gutenberg" && <p className="text-xs text-muted-foreground">המקור באנגלית, מאת Project Gutenberg. זמינות בנחלת הכלל תלויה במדינת הקורא.</p>}
+        {opened.source === "benyehuda" && <p className="text-xs text-muted-foreground">טקסט עברי בנחלת הכלל, מתוך מאגר מתנדבי פרויקט בן־יהודה.{opened.translator && ` תרגום: ${opened.translator}.`} זוהי מהדורה היסטורית; הלשון והכתיב עשויים להיות ישנים. הספר נפתח כאן ללא תשלום.</p>}
       </div>
     </div>
   </section>;

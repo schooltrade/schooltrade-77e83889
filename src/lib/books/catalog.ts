@@ -3,13 +3,16 @@
 // catalog entries: title, author, description and a cover reference, with no text.
 // Add a book by appending one entry; nothing else in the app changes.
 
+import { HEBREW_BOOKS } from "../../../supabase/functions/_shared/hebrewBooks";
+
 export type Availability = "full" | "catalog";
-export type BookSource = "gutenberg" | "catalog" | "original" | "community";
+export type BookSource = "gutenberg" | "benyehuda" | "catalog" | "original" | "community";
 
 export interface LibraryBook {
   key: string;
   title: string;
   author: string;
+  translator?: string;
   description: string;
   genres: string[];
   language: string;
@@ -75,6 +78,11 @@ const pd = ({ id, ...b }: PdInput): LibraryBook => ({
 });
 
 export const CATALOG: LibraryBook[] = [
+  ...HEBREW_BOOKS.map((b): LibraryBook => ({
+    key: `by:${b.id}`, title: b.title, author: b.author, translator: b.translator || undefined,
+    description: b.description, genres: b.genres, ages: b.ages, language: "he",
+    availability: "full", source: "benyehuda", translatable: true, coverStyle: "forest",
+  })),
   // ---- Popular series (catalog entries; full text is copyrighted) ----
   cat({ slug: "wimpy-1", title: "יומנו של חנון", author: "ג'ף קיני", series: "יומנו של חנון", coverId: 14376136, genres: ["funny", "school", "diary"], language: "he", ages: "8-10", pages: 224, minutes: 150, country: "ארה״ב", description: "גרג הפלי מתעד בציורים ובהומור את השנה הכי מביכה בחטיבה — וכל תוכנית שלו להיות פופולרי מסתבכת." }),
   cat({ slug: "wimpy-2", title: "יומנו של חנון 2: רודריק", author: "ג'ף קיני", series: "יומנו של חנון", coverId: 8542270, genres: ["funny", "school", "diary"], language: "he", ages: "8-10", pages: 224, minutes: 150, country: "ארה״ב", description: "לגרג יש סוד מביך מהחופש, והאח הגדול רודריק יודע אותו. עכשיו צריך לשרוד שנה שלמה בלי שהסוד יתגלה." }),

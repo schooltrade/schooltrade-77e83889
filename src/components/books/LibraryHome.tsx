@@ -119,6 +119,7 @@ export function LibraryHome({ books, stats, shelf, shelfStates, onOpen }: { book
           <Row title="הכי הרבה סיימו לקרוא" books={mostRead} {...rowProps} />
           <Row title="חדש בספרייה" hint="ספרי מקור של סקולטרייד וספרים שתלמידים פרסמו" books={community.slice(0, 15)} {...rowProps} />
           <Row title="לקרוא עכשיו, בחינם ובמלואם" hint="ספרים קלאסיים בנחלת הכלל וספרי מקור" books={full} {...rowProps} />
+          <Row title="קלאסיקות בעברית — לקריאה חופשית" hint="מהדורות היסטוריות מלאות מתוך פרויקט בן־יהודה, ללא תשלום" books={books.filter((b) => b.source === "benyehuda")} {...rowProps} />
           <Row title="סדרות שכולם אוהבים" hint="רשומות קטלוג — הטקסט המלא זמין בספרייה או בחנות" books={books.filter((b) => b.series)} {...rowProps} />
           {["funny", "school", "adventure", "mystery", "fantasy", "scifi", "friendship", "comics", "animals", "fairytales", "educational"].map((g) => <Row key={g} title={genreLabel(g)} books={books.filter((b) => b.genres.includes(g))} {...rowProps} />)}
           <Row title="ספרים קצרים" hint="עד שעה וחצי קריאה" books={books.filter((b) => b.minutes && b.minutes <= 90)} {...rowProps} />
